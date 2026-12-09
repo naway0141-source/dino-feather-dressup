@@ -910,13 +910,14 @@
         : (isEn ? b.nameEn : b.nameJa);
       const poseName = isEn ? p.nameEn : p.nameJa;
 
+      const lp = isEn ? "(" : "（", rp = isEn ? ")" : "）";
       document.getElementById("dino-group-badge").textContent = isEn ? d.groupEn : d.groupJa;
-      document.getElementById("recipe-summary").textContent = `${dinoName} × ${birdName}（${poseName}）`;
+      document.getElementById("recipe-summary").textContent = `${dinoName} × ${birdName}${lp}${poseName}${rp}`;
       document.getElementById("active-combo-badge").textContent = `${dinoName} × ${birdName}`;
       document.getElementById("active-pose-badge").textContent = `${p.icon} ${poseName}`;
 
       // 解説モーダル更新
-      document.getElementById("trivia-dino-title").textContent = `${d.icon} ${dinoName}（${isEn ? d.groupEn : d.groupJa}）`;
+      document.getElementById("trivia-dino-title").textContent = `${d.icon} ${dinoName}${lp}${isEn ? d.groupEn : d.groupJa}${rp}`;
       document.getElementById("trivia-dino-desc").textContent = isEn ? d.triviaEn : d.triviaJa;
 
       if (uploadedImageBase64) {
