@@ -763,6 +763,8 @@
         try {
           const res = await fetch(url, options);
           if (res.ok) return res;
+          // 4xx（429除く）は再試行しても直らないので即返す
+          if (res.status >= 400 && res.status < 500 && res.status !== 429) return res;
           if (attempt === maxRetries) return res;
         } catch (err) {
           if (attempt === maxRetries) throw err;
@@ -772,12 +774,12 @@
       }
     }
 
-    function showToast(msg) {
+    function showToast(msg, durationMs) {
       const toast = document.getElementById("toast");
       toast.textContent = msg;
       toast.classList.remove("hidden");
       clearTimeout(toast._timer);
-      toast._timer = setTimeout(() => toast.classList.add("hidden"), 3200);
+      toast._timer = setTimeout(() => toast.classList.add("hidden"), durationMs || 3200);
     }
 
     /**
@@ -1097,6 +1099,10 @@
         });
 
         const result = await response.json();
+        if (!response.ok) {
+          const apiMsg = (result && result.error && result.error.message) || ("HTTP " + response.status);
+          throw new Error(`API ${response.status}: ${apiMsg}`);
+        }
         const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
 
         if (!imgPart || !imgPart.inlineData?.data) {
@@ -1123,7 +1129,10 @@
         }
       } catch (err) {
         console.error(err);
-        showToast(currentLang === "en" ? "Generation failed. Please try again." : "生成中にエラーが発生しました。もう一度お試しください。");
+        const detail = (err && err.message) ? String(err.message).slice(0, 160) : "";
+        showToast(currentLang === "en"
+          ? `Generation failed: ${detail}`
+          : `生成エラー：${detail}`, 12000);
       } finally {
         isGenerating = false;
         loadingEl.classList.add("hidden");
