@@ -790,7 +790,7 @@
       const timer = setTimeout(() => ctrl.abort(), 150000);
       try {
         const res = await fetch(url, { signal: ctrl.signal });
-        if (!res.ok) throw new Error(`無料生成サーバーエラー ${res.status}`);
+        if (!res.ok) throw new Error(currentLang === "en" ? `Free image server error ${res.status}` : `無料生成サーバーエラー ${res.status}`);
         const blob = await res.blob();
         return await new Promise((resolve, reject) => {
           const r = new FileReader();
@@ -937,6 +937,8 @@
     function applyLanguage(lang) {
       currentLang = lang;
       const isEn = lang === "en";
+      try { localStorage.setItem("dino_lang", lang); } catch (e) {}
+      document.documentElement.lang = isEn ? "en" : "ja";
 
       document.getElementById("lang-ja-btn").className = isEn
         ? "px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition"
@@ -1325,8 +1327,9 @@
 
     // 初期化
     window.onload = () => {
-      renderSelectionGrids();
-      updateRecipeSummary();
+      let savedLang = "ja";
+      try { savedLang = localStorage.getItem("dino_lang") || "ja"; } catch (e) {}
+      applyLanguage(savedLang === "en" ? "en" : "ja");
     };
   </script>
 </body>
