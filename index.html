@@ -255,8 +255,8 @@
         <div class="flex items-center gap-2">
           <span class="text-[11px] font-bold text-slate-300">生成モード:</span>
           <select id="provider-select" class="flex-1 min-w-0 px-2 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-[12px] text-slate-100">
-            <option value="gemini">Gemini（自分のキー・推奨）</option>
             <option value="free">無料（キー不要・Pollinations）</option>
+            <option value="gemini">Gemini（自分のキー・高画質／写真転写対応）</option>
           </select>
         </div>
         <label for="api-key-input" class="text-[11px] font-bold text-slate-300">🔑 Gemini APIキー <span class="font-normal text-slate-400">（Geminiモードのときだけ必要。キーはこのブラウザ内にのみ保存されます / Your key is stored only in this browser）</span></label>
@@ -769,7 +769,7 @@
     // 生成モード: "free"（Pollinations・キー不要） / "gemini"（自分のAPIキー）
     const PROVIDER_STORAGE = "dino_provider";
     function getProvider() {
-      try { return localStorage.getItem(PROVIDER_STORAGE) || "gemini"; } catch (e) { return "gemini"; }
+      try { return localStorage.getItem(PROVIDER_STORAGE) || "free"; } catch (e) { return "free"; }
     }
 
     // 無料生成（Pollinations / FLUX、キー不要）: プロンプトから画像を取得してdata URLで返す
