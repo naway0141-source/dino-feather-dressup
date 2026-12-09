@@ -252,7 +252,14 @@
 
       <!-- APIキー設定（利用者本人のキーをブラウザ内にのみ保存） -->
       <div id="api-key-box" class="px-2.5 py-2 rounded-lg bg-slate-950/60 border border-slate-700/60 flex flex-col gap-1.5">
-        <label for="api-key-input" class="text-[11px] font-bold text-slate-300">🔑 Gemini APIキー <span class="font-normal text-slate-400">（画像生成に必要。キーはこのブラウザ内にのみ保存されます / Your key is stored only in this browser）</span></label>
+        <div class="flex items-center gap-2">
+          <span class="text-[11px] font-bold text-slate-300">生成モード:</span>
+          <select id="provider-select" class="flex-1 min-w-0 px-2 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-[12px] text-slate-100">
+            <option value="free">無料（キー不要・Pollinations）</option>
+            <option value="gemini">Gemini（自分のキー・高画質／写真転写対応）</option>
+          </select>
+        </div>
+        <label for="api-key-input" class="text-[11px] font-bold text-slate-300">🔑 Gemini APIキー <span class="font-normal text-slate-400">（Geminiモードのときだけ必要。キーはこのブラウザ内にのみ保存されます / Your key is stored only in this browser）</span></label>
         <div class="flex gap-1.5">
           <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" class="flex-1 min-w-0 px-2 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-[12px] text-slate-100 placeholder:text-slate-500">
           <button id="api-key-save-btn" class="px-3 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-100 text-[12px] font-bold">保存</button>
@@ -749,9 +756,40 @@
     function refreshApiKeyStatus() {
       const el = document.getElementById("api-key-status");
       if (!el) return;
+      if (getProvider() === "free") {
+        el.textContent = "✅ 無料モード：APIキーなしで生成できます";
+        return;
+      }
       el.textContent = getApiKey()
         ? "✅ 設定済み（このブラウザに保存されています）"
         : "⚠️ 未設定：キーを入力して「保存」を押してください";
+    }
+
+    // 生成モード: "free"（Pollinations・キー不要） / "gemini"（自分のAPIキー）
+    const PROVIDER_STORAGE = "dino_provider";
+    function getProvider() {
+      try { return localStorage.getItem(PROVIDER_STORAGE) || "free"; } catch (e) { return "free"; }
+    }
+
+    // 無料生成（Pollinations / FLUX、キー不要）: プロンプトから画像を取得してdata URLで返す
+    async function fetchPollinationsImage(promptText) {
+      const seed = Math.floor(Math.random() * 1000000);
+      const url = `https://image.pollinations.ai/prompt/${encodeURIComponent(promptText)}?model=flux&width=1024&height=768&seed=${seed}&nologo=true`;
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 150000);
+      try {
+        const res = await fetch(url, { signal: ctrl.signal });
+        if (!res.ok) throw new Error(`無料生成サーバーエラー ${res.status}`);
+        const blob = await res.blob();
+        return await new Promise((resolve, reject) => {
+          const r = new FileReader();
+          r.onload = () => resolve(r.result);
+          r.onerror = reject;
+          r.readAsDataURL(blob);
+        });
+      } finally {
+        clearTimeout(timer);
+      }
     }
 
     /**
@@ -984,7 +1022,7 @@
      */
     async function generateDinosaurImage() {
       if (isGenerating) return;
-      if (!getApiKey()) {
+      if (getProvider() === "gemini" && !getApiKey()) {
         showToast(currentLang === "en"
           ? "Please set your Gemini API key first (above the generate button)."
           : "先にGemini APIキーを設定してください（生成ボタンの上）");
@@ -1053,8 +1091,16 @@
         }
 
         const parts = [];
+        const useFree = getProvider() === "free";
+        let freeModeNote = false;
 
-        if (keepPose && !uploadedImageBase64) {
+        if (useFree) {
+          // 無料モードはテキスト生成のみ対応（写真転写・ポーズ維持はGeminiモード専用）
+          freeModeNote = Boolean(keepPose || uploadedImageBase64);
+          parts.push({
+            text: `Photorealistic BBC Planet Earth wildlife photograph of ${dino.promptBody}, ${effectivePosePrompt}, ${effectiveBgPrompt}. ${scaleClause} Crucial anatomical accuracy: depict an unmistakable heavy-bodied non-avian dinosaur—NOT a modern bird. Keep forelimbs short, compact, and dinosaurian with exposed clawed fingers (never oversized bird wings, and strictly two forelimbs and two hind legs only). Retain a thick reptilian tail and dinosaurian head proportions, while coloring its feathers and plumage with ${bird.promptDesc}, ${softTissueClause} natural cinematic lighting, sharp focus on individual feather barbs, shallow depth of field, authentic paleoart reconstruction. ${customClause}`
+          });
+        } else if (keepPose && !uploadedImageBase64) {
           // 既存画像のポーズ・背景を維持して羽毛カラーだけ着せ替え
           const base64Only = lastGeneratedDataUrl.split(",")[1];
           parts.push({
@@ -1084,33 +1130,42 @@
           });
         }
 
-        const payload = {
-          contents: [{ role: "user", parts }],
-          generationConfig: {
-            responseModalities: ["IMAGE"],
-            imageConfig: { aspectRatio: "4:3" }
+        if (useFree) {
+          if (freeModeNote) {
+            showToast(currentLang === "en"
+              ? "Free mode is text-only: photo transfer / pose-keep need Gemini mode."
+              : "無料モードはテキスト生成のみです（写真転写・ポーズ維持はGeminiモード専用）", 6000);
           }
-        };
+          lastGeneratedDataUrl = await fetchPollinationsImage(parts[0].text);
+        } else {
+          const payload = {
+            contents: [{ role: "user", parts }],
+            generationConfig: {
+              responseModalities: ["IMAGE"],
+              imageConfig: { aspectRatio: "4:3" }
+            }
+          };
 
-        const response = await fetchWithBackoff(modelUrl(), {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload)
-        });
+          const response = await fetchWithBackoff(modelUrl(), {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          });
 
-        const result = await response.json();
-        if (!response.ok) {
-          const apiMsg = (result && result.error && result.error.message) || ("HTTP " + response.status);
-          throw new Error(`API ${response.status}: ${apiMsg}`);
+          const result = await response.json();
+          if (!response.ok) {
+            const apiMsg = (result && result.error && result.error.message) || ("HTTP " + response.status);
+            throw new Error(`API ${response.status}: ${apiMsg}`);
+          }
+          const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+          if (!imgPart || !imgPart.inlineData?.data) {
+            throw new Error("No image returned from API");
+          }
+
+          const mime = imgPart.inlineData.mimeType || "image/png";
+          lastGeneratedDataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
         }
-        const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
-
-        if (!imgPart || !imgPart.inlineData?.data) {
-          throw new Error("No image returned from API");
-        }
-
-        const mime = imgPart.inlineData.mimeType || "image/png";
-        lastGeneratedDataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
 
         const imgEl = document.getElementById("result-image");
         imgEl.src = lastGeneratedDataUrl;
@@ -1147,6 +1202,14 @@
       selectedPoseId = e.target.value;
       updateRecipeSummary();
     });
+    const providerSelect = document.getElementById("provider-select");
+    if (providerSelect) {
+      providerSelect.value = getProvider();
+      providerSelect.addEventListener("change", () => {
+        try { localStorage.setItem(PROVIDER_STORAGE, providerSelect.value); } catch (e) {}
+        refreshApiKeyStatus();
+      });
+    }
     const apiKeyInput = document.getElementById("api-key-input");
     if (apiKeyInput) apiKeyInput.value = getApiKey();
     refreshApiKeyStatus();
