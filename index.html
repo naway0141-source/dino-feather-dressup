@@ -1,990 +1,1165 @@
 <!--
   ==============================================================================
-  Title: 恐竜羽毛着せ替えラボ / Paleo-Feather Dress-Up Lab
+  Title: Paleo-Feather Dress-Up Lab / 恐竜羽毛着せ替えラボ
   Author: Yukinari NAWA & GEMINI & MUSE
   Created: 2026
   License: MIT License
+  Description: Photorealistic paleoart studio mapping modern bird plumage & custom photos onto 15 dinosaur species.
   ==============================================================================
 -->
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>恐竜羽毛着せ替えラボ | Paleo-Feather Dress-Up Lab</title>
-<style>
-  :root {
-    --bg: #070b14;
-    --panel: #0f172a;
-    --panel-alt: #1e293b;
-    --border: #334155;
-    --text: #f1f5f9;
-    --muted: #94a3b8;
-    --accent: #38bdf8;
-    --gold: #fbbf24;
-    --pink: #f472b6;
-    --emerald: #34d399;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body {
-    background: radial-gradient(circle at top, #111b33 0%, var(--bg) 65%);
-    color: var(--text);
-    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Segoe UI", sans-serif;
-    min-height: 100vh;
-    padding: 14px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-  }
-  .app-container {
-    width: 100%;
-    max-width: 1320px;
-    display: flex;
-    flex-direction: column;
-    gap: 14px;
-  }
-  header {
-    background: rgba(15, 23, 42, 0.92);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 14px 20px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    box-shadow: 0 10px 25px rgba(0,0,0,0.4);
-  }
-  .title-block h1 {
-    font-size: 1.35rem;
-    background: linear-gradient(90deg, #fbbf24, #38bdf8);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    font-weight: 800;
-  }
-  .title-block p {
-    font-size: 0.82rem;
-    color: var(--muted);
-    margin-top: 3px;
-  }
-  .header-actions {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-    align-items: center;
-  }
-  .btn {
-    background: var(--panel-alt);
-    color: var(--text);
-    border: 1px solid #475569;
-    padding: 7px 13px;
-    border-radius: 9px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    cursor: pointer;
-    transition: all 0.15s ease;
-  }
-  .btn:hover { background: #334155; border-color: var(--accent); }
-  .btn-gold {
-    background: linear-gradient(135deg, #d97706, #b45309);
-    border-color: #fbbf24;
-    color: #fff;
-  }
-  .btn-gold:hover { background: linear-gradient(135deg, #f59e0b, #d97706); }
-  .btn-primary {
-    background: linear-gradient(135deg, #0284c7, #2563eb);
-    border-color: #38bdf8;
-    color: #fff;
-    font-size: 0.95rem;
-    padding: 11px 18px;
-    width: 100%;
-    box-shadow: 0 4px 14px rgba(2, 132, 199, 0.4);
-  }
-  .btn-primary:hover { filter: brightness(1.1); }
-
-  .workspace {
-    display: grid;
-    grid-template-columns: 1.25fr 1fr;
-    gap: 14px;
-    align-items: start;
-  }
-  @media (max-width: 980px) {
-    .workspace { grid-template-columns: 1fr; }
-  }
-  .card {
-    background: rgba(15, 23, 42, 0.9);
-    border: 1px solid var(--border);
-    border-radius: 14px;
-    padding: 16px;
-  }
-  .stage-wrap {
-    position: relative;
-    width: 100%;
-    border-radius: 12px;
-    overflow: hidden;
-    border: 1px solid #334155;
-    background: #03060c;
-  }
-  canvas#studioCanvas {
-    width: 100%;
-    height: 520px;
-    display: block;
-  }
-  .hud-badges {
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    gap: 6px;
-    pointer-events: none;
-  }
-  .badge {
-    background: rgba(7, 11, 20, 0.82);
-    border: 1px solid rgba(148, 163, 184, 0.35);
-    backdrop-filter: blur(6px);
-    padding: 5px 10px;
-    border-radius: 999px;
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: #e2e8f0;
-  }
-  .badge.rare {
-    border-color: #fbbf24;
-    color: #fde68a;
-    background: rgba(120, 53, 15, 0.85);
-  }
-  .toast-banner {
-    position: absolute;
-    bottom: 14px;
-    left: 50%;
-    transform: translateX(-50%);
-    background: rgba(15, 23, 42, 0.94);
-    border: 1px solid var(--gold);
-    color: #fef3c7;
-    padding: 8px 16px;
-    border-radius: 999px;
-    font-size: 0.82rem;
-    font-weight: 700;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.6);
-    opacity: 0;
-    transition: opacity 0.25s ease;
-    pointer-events: none;
-    white-space: nowrap;
-  }
-  .toast-banner.show { opacity: 1; }
-
-  .anatomy-card {
-    margin-top: 12px;
-    background: #131c31;
-    border: 1px solid #293548;
-    border-left: 4px solid var(--gold);
-    border-radius: 10px;
-    padding: 12px 14px;
-    font-size: 0.82rem;
-    line-height: 1.55;
-  }
-  .anatomy-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 8px;
-    margin-top: 10px;
-  }
-  .mini-stat {
-    background: #0b1120;
-    border: 1px solid #1e293b;
-    border-radius: 8px;
-    padding: 7px 9px;
-    text-align: center;
-  }
-  .mini-stat span { display: block; font-size: 0.7rem; color: var(--muted); }
-  .mini-stat strong { font-size: 0.9rem; color: var(--accent); }
-
-  .ctrl-section { margin-bottom: 14px; }
-  .ctrl-title {
-    font-size: 0.82rem;
-    font-weight: 800;
-    color: var(--accent);
-    margin-bottom: 7px;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-  .pill-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5px;
-    max-height: 165px;
-    overflow-y: auto;
-    padding-right: 3px;
-  }
-  @media (max-width: 520px) { .pill-grid { grid-template-columns: repeat(2, 1fr); } }
-  .choice-btn {
-    background: #162035;
-    border: 1px solid #2d3b55;
-    color: #cbd5e1;
-    padding: 6px 8px;
-    border-radius: 7px;
-    font-size: 0.75rem;
-    font-weight: 600;
-    cursor: pointer;
-    text-align: left;
-    transition: all 0.12s ease;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .choice-btn:hover { border-color: var(--accent); color: #fff; }
-  .choice-btn.active {
-    background: #1d4ed8;
-    border-color: #60a5fa;
-    color: #fff;
-    box-shadow: 0 0 0 1px #60a5fa;
-  }
-  .select-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 10px;
-    margin-bottom: 14px;
-  }
-  select {
-    width: 100%;
-    background: #162035;
-    border: 1px solid #334155;
-    color: #f8fafc;
-    padding: 8px 10px;
-    border-radius: 8px;
-    font-size: 0.8rem;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .upload-box {
-    border: 1px dashed #475569;
-    border-radius: 8px;
-    padding: 8px 10px;
-    font-size: 0.76rem;
-    color: var(--muted);
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    gap: 8px;
-    margin-top: 6px;
-    background: rgba(11, 17, 32, 0.6);
-  }
-  .modal-backdrop {
-    position: fixed;
-    inset: 0;
-    background: rgba(0,0,0,0.75);
-    display: none;
-    justify-content: center;
-    align-items: center;
-    z-index: 50;
-    padding: 16px;
-  }
-  .modal-backdrop.open { display: flex; }
-  .modal-box {
-    background: #0f172a;
-    border: 1px solid #475569;
-    border-radius: 14px;
-    max-width: 680px;
-    width: 100%;
-    padding: 20px;
-    max-height: 85vh;
-    overflow-y: auto;
-    line-height: 1.65;
-    font-size: 0.85rem;
-  }
-  .modal-box h2 { color: var(--gold); margin-bottom: 10px; font-size: 1.15rem; }
-  .modal-box h3 { color: var(--accent); margin: 12px 0 4px; font-size: 0.95rem; }
-  footer {
-    text-align: center;
-    font-size: 0.74rem;
-    color: #64748b;
-    margin-top: 6px;
-  }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>恐竜羽毛着せ替えラボ | Paleo-Feather Dress-Up Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+JP:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans JP', sans-serif;
+      background-color: #090d16;
+      color: #f8fafc;
+    }
+    .glass-card {
+      background: rgba(17, 24, 39, 0.85);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .preset-card {
+      transition: all 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .preset-card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(56, 189, 248, 0.6);
+    }
+    .preset-card.active {
+      background: linear-gradient(135deg, rgba(14, 165, 233, 0.25), rgba(16, 185, 129, 0.2));
+      border-color: #38bdf8;
+      box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+    }
+    .dino-card.active {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.25), rgba(217, 119, 6, 0.18));
+      border-color: #f59e0b;
+      box-shadow: 0 0 16px rgba(245, 158, 11, 0.3);
+    }
+    .shimmer-bg {
+      background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.6s infinite;
+    }
+    @keyframes shimmer {
+      0% { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+  </style>
 </head>
-<body>
-<div class="app-container">
-  <header>
-    <div class="title-block">
-      <h1 id="ui-title">🦖 恐竜羽毛着せ替えラボ — Paleo-Feather Dress-Up Lab</h1>
-      <p id="ui-subtitle">15種の古生物 × 15種の現生鳥類 × 6ポーズ × 6背景 ＝ 8,100通り＋軟組織ガチャ＆シークレット演出</p>
+<body class="min-h-screen flex flex-col justify-between p-2.5 sm:p-4 gap-3">
+
+  <!-- コンパクトヘッダー -->
+  <header class="max-w-7xl w-full mx-auto glass-card rounded-2xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 shadow-xl">
+    <div class="flex items-center gap-2.5">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-sky-600 flex items-center justify-center text-xl shadow-lg">
+        🦖
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <h1 id="ui-app-title" class="text-base sm:text-lg font-black text-white tracking-tight">
+            恐竜羽毛着せ替えラボ
+          </h1>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">
+            15 DINOS × 15 BIRDS
+          </span>
+        </div>
+        <p id="ui-app-subtitle" class="text-[11px] text-slate-400">
+          獣脚類10種＋鳥盤類・竜脚形類・翼竜5種に現生鳥類15種の羽毛や写真を転写する実写パレオアートスタジオ
+        </p>
+      </div>
     </div>
-    <div class="header-actions">
-      <button class="btn" id="btn-science" onclick="toggleModal(true)">🔬 古生物学・解剖学解説</button>
-      <button class="btn btn-gold" id="btn-random" onclick="randomizeAll()">🎲 フルランダムコーデ</button>
-      <button class="btn" id="btn-lang" onclick="toggleLang()">🇺🇸 EN / 🇯🇵 JP</button>
+
+    <div class="flex items-center gap-2">
+      <!-- 日英切替ボタン -->
+      <div class="flex items-center bg-slate-900 p-0.5 rounded-xl border border-slate-700 text-xs">
+        <button id="lang-ja-btn" class="px-2.5 py-1 rounded-lg font-bold bg-sky-600 text-white shadow transition">
+          🇯🇵 JP
+        </button>
+        <button id="lang-en-btn" class="px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition">
+          🇺🇸 EN
+        </button>
+      </div>
+
+      <button id="open-trivia-btn" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-amber-300 flex items-center gap-1.5 transition">
+        <span>🪶</span>
+        <span id="ui-trivia-btn-text">パレオアート解説</span>
+      </button>
     </div>
   </header>
 
-  <div class="workspace">
-    <!-- Left Studio Viewport -->
-    <div class="card">
-      <div class="stage-wrap">
-        <canvas id="studioCanvas" width="840" height="540"></canvas>
-        <div class="hud-badges">
-          <div class="badge" id="hud-combo">Velociraptor × White-eye</div>
-          <div class="badge rare" id="hud-gacha">🎲 Soft-Tissue: Standard</div>
-        </div>
-        <div class="toast-banner" id="toastBanner">🙃 シークレット発動！ヘソ天爆睡モード！</div>
-      </div>
+  <!-- メイン2カラムスタジオ -->
+  <main class="max-w-7xl w-full mx-auto flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
 
-      <div class="anatomy-card">
-        <div id="anatomy-desc"></div>
-        <div class="anatomy-grid">
-          <div class="mini-stat"><span id="lbl-size">実寸スケール</span><strong id="val-size">1.8 m</strong></div>
-          <div class="mini-stat"><span id="lbl-clade">分類群</span><strong id="val-clade">Dromaeosauridae</strong></div>
-          <div class="mini-stat"><span id="lbl-patterns">総組み合わせ数</span><strong>8,100+</strong></div>
+    <!-- 左カラム：フォトリアル出力ビューア（7カラム） -->
+    <section class="lg:col-span-7 glass-card rounded-2xl p-3 sm:p-4 flex flex-col gap-3 shadow-2xl">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <span id="active-combo-badge" class="px-2.5 py-1 rounded-lg bg-sky-950/90 border border-sky-700/60 text-sky-300 text-xs font-bold">
+            ベロキラプトル × メジロ
+          </span>
+          <span id="active-pose-badge" class="px-2 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 text-[11px] font-medium">
+            🧍 立ち姿・警戒
+          </span>
         </div>
-      </div>
-    </div>
 
-    <!-- Right Controls -->
-    <div class="card">
-      <div class="ctrl-section">
-        <div class="ctrl-title">
-          <span id="lbl-step1">1. 古生物モデル（全15種）</span>
-          <span style="font-size:0.72rem;color:#94a3b8;" id="dino-count-tag">15 Species</span>
-        </div>
-        <div class="pill-grid" id="dinoGrid"></div>
-      </div>
-
-      <div class="ctrl-section">
-        <div class="ctrl-title">
-          <span id="lbl-step2">2. 現生鳥類羽毛プリセット（全15種）</span>
-          <span style="font-size:0.72rem;color:#94a3b8;" id="bird-count-tag">15 Avian Palettes</span>
-        </div>
-        <div class="pill-grid" id="birdGrid"></div>
-        <div class="upload-box">
-          <span id="lbl-upload">📸 手持ちの鳥・ペット画像から羽色を抽出：</span>
-          <input type="file" id="customImgInput" accept="image/*" style="font-size:0.72rem;max-width:170px;" onchange="handleImageUpload(event)" />
+        <div class="flex items-center gap-1.5">
+          <button id="download-btn" disabled class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-bold shadow transition flex items-center gap-1.5">
+            <span>📥</span>
+            <span id="ui-download-text">画像を保存</span>
+          </button>
         </div>
       </div>
 
-      <div class="select-row">
+      <!-- 画像表示ステージ -->
+      <div class="relative w-full aspect-[4/3] bg-slate-950 rounded-xl border border-slate-800 overflow-hidden flex items-center justify-center group">
+        <img id="result-image" alt="Generated Feathered Dinosaur" class="hidden w-full h-full object-cover transition-opacity duration-300" />
+
+        <!-- 初期待機プレースホルダー -->
+        <div id="placeholder-box" class="flex flex-col items-center justify-center text-center p-6 max-w-md">
+          <div class="text-5xl mb-3 animate-bounce">🦖🪶</div>
+          <h2 id="ui-placeholder-title" class="text-base sm:text-lg font-extrabold text-white mb-1.5">
+            右パネルで恐竜・鳥類・ポーズを選択しよう
+          </h2>
+          <p id="ui-placeholder-desc" class="text-xs text-slate-400 leading-relaxed mb-4">
+            15種類の古生物（獣脚類・鳥盤類・竜脚形類・翼竜）と15種類の現生鳥類（または手持ちの写真）を組み合わせて、「✨ この組み合わせで画像を生成する」を押すと実写クオリティの羽毛恐竜を生成します。
+          </p>
+          <button id="quick-start-btn" class="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 text-slate-950 font-black text-xs shadow-lg transition">
+            ✨ <span id="ui-quick-start-text">まずは「ベロキラプトル × メジロ」を生成する</span>
+          </button>
+        </div>
+
+        <!-- ローディングオーバーレイ -->
+        <div id="loading-overlay" class="hidden absolute inset-0 bg-slate-950/85 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+          <div class="w-14 h-14 rounded-full border-4 border-sky-500/30 border-t-sky-400 animate-spin mb-3"></div>
+          <p id="ui-loading-title" class="text-sm font-extrabold text-sky-300 mb-1">
+            BBCドキュメンタリー級の羽毛をレンダリング中...
+          </p>
+          <p id="loading-detail" class="text-xs text-slate-400 max-w-sm">
+            微細な羽枝・構造色・骨格プロポーションを合成しています（約5〜10秒）
+          </p>
+        </div>
+
+        <!-- 右下フローティング解説トリガー -->
+        <button id="floating-trivia-btn" class="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-600/80 text-[11px] font-bold text-amber-300 shadow-lg backdrop-blur-md transition flex items-center gap-1.5">
+          <span>🪶</span>
+          <span id="ui-floating-trivia">この組み合わせの科学的解説</span>
+        </button>
+      </div>
+
+      <!-- 連続着せ替えオプション（生成後に有効） -->
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-900/80 border border-slate-800 rounded-xl px-3 py-2 text-xs">
+        <label class="flex items-center gap-2 cursor-pointer select-none">
+          <input id="keep-pose-checkbox" type="checkbox" class="w-4 h-4 rounded accent-sky-500" />
+          <span id="ui-keep-pose" class="text-slate-200 font-semibold">現在の構図・ポーズを維持したまま羽毛だけ着せ替える</span>
+        </label>
+        <span id="ui-keep-pose-hint" class="text-[11px] text-slate-400">
+          ※同じ姿勢で鳥の色だけ比較したい時にON
+        </span>
+      </div>
+    </section>
+
+    <!-- 右カラム：バッチ選択コントロールパネル（5カラム） -->
+    <section class="lg:col-span-5 glass-card rounded-2xl p-3 sm:p-4 flex flex-col gap-3 shadow-2xl">
+
+      <!-- STEP 1: 恐竜モデル選択（15種） -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="ui-step1-label" class="text-xs font-extrabold text-amber-300 flex items-center gap-1.5">
+            <span>STEP 1</span>
+            <span>恐竜モデルを選択（15種）</span>
+          </span>
+          <span id="dino-group-badge" class="text-[10px] px-2 py-0.5 rounded bg-amber-950/80 border border-amber-700/50 text-amber-200">
+            獣脚類・ドロマエオサウルス科
+          </span>
+        </div>
+        <div id="dino-grid" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-1.5 max-h-48 overflow-y-auto pr-1"></div>
+      </div>
+
+      <!-- STEP 2: 羽毛カラー・デザイン源（現生鳥類15種 or 写真アップロード） -->
+      <div>
+        <div class="flex items-center justify-between mb-1.5">
+          <span id="ui-step2-label" class="text-xs font-extrabold text-sky-300 flex items-center gap-1.5">
+            <span>STEP 2</span>
+            <span>現生鳥類の羽毛デザイン（15種）</span>
+          </span>
+          <button id="clear-upload-btn" class="hidden text-[10px] px-2 py-0.5 rounded bg-rose-950 border border-rose-700 text-rose-300 hover:bg-rose-900">
+            ✕ アップロード解除
+          </button>
+        </div>
+        <div id="bird-grid" class="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-1.5 max-h-44 overflow-y-auto pr-1"></div>
+
+        <!-- 写真アップロード＆カスタムプロンプト -->
+        <div class="mt-2 grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <label class="flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-dashed border-sky-500/50 cursor-pointer transition text-xs">
+            <span>📷</span>
+            <span id="upload-label-text" class="font-bold text-sky-300 truncate">鳥や柄の写真をアップロード</span>
+            <input id="image-upload-input" type="file" accept="image/*" class="hidden" />
+          </label>
+          <input id="custom-style-input" type="text" placeholder="追加注文（例：冠羽を派手に、雪化粧）" class="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500" />
+        </div>
+      </div>
+
+      <!-- STEP 3: ポーズ＆背景＆オプション -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
         <div>
-          <div class="ctrl-title"><span id="lbl-step3">3. ポーズ（6種）</span></div>
-          <select id="poseSelect" onchange="state.pose = this.value; generateDinosaurImage();"></select>
+          <span id="ui-step3-pose" class="block text-[11px] font-bold text-slate-300 mb-1">STEP 3 ポーズ・行動（6種）</span>
+          <select id="pose-select" class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+            <option value="standing">🧍 立ち姿・警戒</option>
+            <option value="display">💃 求愛・翼広げ威嚇</option>
+            <option value="sprinting">⚡ 疾走モード</option>
+            <option value="pouncing">🦅 獲物へ飛びかかり</option>
+            <option value="preening">🪶 羽づくろい・毛づくろい</option>
+            <option value="sleeping">💤 丸まって睡眠</option>
+          </select>
         </div>
         <div>
-          <div class="ctrl-title"><span id="lbl-step4">4. 背景ロケーション（6種）</span></div>
-          <select id="bgSelect" onchange="state.bg = this.value; generateDinosaurImage();"></select>
+          <span id="ui-step3-bg" class="block text-[11px] font-bold text-slate-300 mb-1">背景ロケーション（6種）</span>
+          <select id="bg-select" class="w-full px-2.5 py-2 rounded-xl bg-slate-900 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+            <option value="cretaceous_forest">🌲 白亜紀の原生林・木漏れ日</option>
+            <option value="modern_city">🏙️ 現代都市の街角（実寸スケール対比）</option>
+            <option value="misty_mountains">⛰️ 霧に煙る太古の渓谷</option>
+            <option value="snow_tundra">❄️ 雪原・寒冷地の針葉樹林</option>
+            <option value="arid_badlands">🏜️ 乾燥した赤土の荒野</option>
+            <option value="museum_studio">🏛️ 博物館のスタジオ撮影（白背景）</option>
+          </select>
         </div>
       </div>
 
-      <button class="btn btn-primary" id="btn-generate" onclick="generateDinosaurImage()">✨ パレオアート再生成（軟組織ガチャ抽選）</button>
+      <div class="px-2.5 py-1.5 rounded-lg bg-amber-950/30 border border-amber-700/30 text-[10px] text-amber-200/90 leading-snug">
+        <span id="ui-gacha-note">🎲 軟組織ガチャ：冠羽・飾り羽・肉垂れ・のど袋は生成ごとにランダム確率で出現します！</span>
+      </div>
+
+      <!-- レシピ確認＆一括生成ボタン -->
+      <div class="pt-1 border-t border-slate-800 flex flex-col gap-2">
+        <div class="flex items-center justify-between text-[11px] bg-slate-950/90 px-3 py-1.5 rounded-lg border border-slate-800">
+          <span id="ui-recipe-title" class="text-slate-400">選択中のレシピ:</span>
+          <span id="recipe-summary" class="font-bold text-emerald-300 truncate max-w-[230px]">
+            ベロキラプトル × メジロ（立ち姿・警戒）
+          </span>
+        </div>
+
+        <button id="generate-btn" class="w-full py-3 px-4 rounded-xl bg-gradient-to-r from-sky-500 via-teal-400 to-emerald-500 hover:from-sky-400 hover:to-emerald-400 active:scale-[0.99] text-slate-950 font-black text-sm shadow-lg shadow-emerald-500/20 transition flex items-center justify-center gap-2">
+          <span>✨</span>
+          <span id="ui-generate-btn-text">この組み合わせで画像を生成する</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- パレオアート解説モーダル（別画面） -->
+  <div id="trivia-modal" class="fixed inset-0 z-50 hidden bg-slate-950/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-card rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border border-slate-700 space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">🔬</span>
+          <h3 id="ui-modal-header" class="text-base sm:text-lg font-black text-white">パレオアート＆古生物学ノート</h3>
+        </div>
+        <button id="close-trivia-btn" class="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold">✕</button>
+      </div>
+
+      <div class="space-y-3 text-xs sm:text-sm leading-relaxed">
+        <div class="p-3.5 rounded-xl bg-amber-950/30 border border-amber-700/40">
+          <div id="trivia-dino-title" class="font-extrabold text-amber-300 mb-1">🦖 ベロキラプトル（Velociraptor）</div>
+          <p id="trivia-dino-desc" class="text-slate-200">
+            前腕の尺骨に風切羽が生えていた証拠「羽軸瘤（クイルノブ）」が化石から発見された代表種。全身がフサフサとした羽毛で覆われていました。
+          </p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-sky-950/30 border border-sky-700/40">
+          <div id="trivia-bird-title" class="font-extrabold text-sky-300 mb-1">🐦 メジロ（Japanese White-eye）配色モデル</div>
+          <p id="trivia-bird-desc" class="text-slate-200">
+            背面のオリーブグリーンは森林の樹冠やシダ植物の中での完璧な迷彩になり、目の周りの白いアイリングが群れの中での個体識別や威嚇サインとして機能します。
+          </p>
+        </div>
+      </div>
+
+      <div class="flex justify-end pt-1">
+        <button id="close-trivia-footer-btn" class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-white text-xs font-bold">
+          <span id="ui-close-modal-text">閉じる</span>
+        </button>
+      </div>
     </div>
   </div>
 
-  <footer>
-    Author: Yukinari NAWA &amp; GEMINI &amp; MUSE | Created: 2026 | License: MIT License
-  </footer>
-</div>
+  <!-- トースト通知 -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-xl bg-slate-900 border border-sky-500/60 text-white text-xs font-bold shadow-2xl"></div>
 
-<!-- Science Modal -->
-<div class="modal-backdrop" id="scienceModal" onclick="if(event.target===this)toggleModal(false)">
-  <div class="modal-box">
-    <div style="display:flex;justify-content:space-between;align-items:center;">
-      <h2 id="modal-title">🔬 パレオアート解剖学＆羽毛進化ガイド</h2>
-      <button class="btn" onclick="toggleModal(false)">✕</button>
-    </div>
-    <h3 id="modal-h1">1. 非鳥類型獣脚類の厳密なプロポーション</h3>
-    <p id="modal-p1">現生鳥類と異なり、非鳥類型恐竜は「長い骨性の尾」「水平にバランスをとる胴体」「翼の奥に露出した3本のカギヅメを持つ前肢」を備えていました。本ラボではこれらが過剰に鳥類化したり、前肢が4本に増えたりしないよう解剖学的比率を厳密に制御しています。</p>
-    <h3 id="modal-h2">2. 軟組織ディスプレイ（肉垂れ・冠羽・のど袋）</h3>
-    <p id="modal-p2">骨だけでは復元しきれない皮膚の飾り（現生鳥類のトサカ・肉垂れ・喉の膨張袋など）は、求愛行動や種認識において極めて重要な役割を果たしたと考えられています。生成ごとの「軟組織ガチャ」で多様な生体復元をシミュレーションできます。</p>
-    <h3 id="modal-h3">3. シークレット「ヘソ天爆睡モード」の行動学的根拠</h3>
-    <p id="modal-p3">「💤 丸まって睡眠」を選択すると約30%の確率で仰向けにお腹を晒す「ヘソ天寝」が発動します。現生鳥類（インコ・フクロウ等）でも安心しきった環境や日光浴時に見られ、卵生である恐竜にはおヘソはありませんが、卵黄嚢痕（へそのような線）の化石はプシッタコサウルス等で確認されています。</p>
-  </div>
-</div>
-
-<script>
-const DINO_MODELS = [
-  { id: 'velociraptor', ja: 'ベロキラプトル', en: 'Velociraptor', size: '1.8 m', scaleTier: 'small', clade: 'Dromaeosauridae', bodyLen: 1.0, neckLen: 1.0, tailLen: 1.25, armLen: 1.05, headType: 'theropod',
-    jaDesc: 'モンゴル産の小型ドロマエオサウルス類。尺骨に風切羽の付着痕（羽軸こぶ）が発見されており、前肢と尾に立派な風切羽を持っていた。',
-    enDesc: 'Small dromaeosaurid with confirmed quill knobs on its ulna, bearing well-developed pennaceous wing and tail fans.' },
-  { id: 'trex', ja: 'T-rex（亜成体）', en: 'T-rex (Subadult)', size: '8.5 m', scaleTier: 'giant', clade: 'Tyrannosauridae', bodyLen: 1.35, neckLen: 0.78, tailLen: 1.15, armLen: 0.32, headType: 'tyrannosaur',
-    jaDesc: '巨大な顎を持つティラノサウルス科の頂点捕食者。亜成体〜若年個体では保温とディスプレイのため背面を中心に羽毛が発達していたとされる。',
-    enDesc: 'Apex tyrannosaurid predator; subadults likely retained insulating and display plumage along the dorsum and neck.' },
-  { id: 'microraptor', ja: 'ミクロラプトル', en: 'Microraptor', size: '0.8 m', scaleTier: 'tiny', clade: 'Dromaeosauridae', bodyLen: 0.72, neckLen: 0.9, tailLen: 1.45, armLen: 1.25, headType: 'theropod',
-    jaDesc: '前肢だけでなく後肢にも長い風切羽を持つ「4枚翼」の小型羽毛恐竜。メラノソーム解析によりカラスのような光沢ある黒色羽毛が判明している。',
-    enDesc: 'Four-winged arboreal dromaeosaurid with long flight feathers on both forelimbs and hindlimbs.' },
-  { id: 'therizinosaurus', ja: 'テリジノサウルス', en: 'Therizinosaurus', size: '9.5 m', scaleTier: 'giant', clade: 'Therizinosauria', bodyLen: 1.3, neckLen: 1.45, tailLen: 0.85, armLen: 1.35, headType: 'therizino',
-    jaDesc: '長さ70cmを超える巨大なカギヅメと長い首を持つ植物食獣脚類。全身を毛皮のような長い糸状羽毛が覆っていたと考えられている。',
-    enDesc: 'Massive herbivorous theropod sporting 70cm+ scythe claws, a long neck, and a shaggy coat of filamentous feathers.' },
-  { id: 'deinonychus', ja: 'デイノニクス', en: 'Deinonychus', size: '3.2 m', scaleTier: 'medium', clade: 'Dromaeosauridae', bodyLen: 1.1, neckLen: 0.95, tailLen: 1.2, armLen: 1.1, headType: 'theropod',
-    jaDesc: '「恐ろしい鉤爪」の名を持つ俊敏な捕食者。温血性・羽毛恐竜ルネサンスの火付け役となった象徴的な獣脚類。',
-    enDesc: 'Agile predator with a large sickle-shaped second pedal claw that sparked the modern warm-blooded dinosaur renaissance.' },
-  { id: 'oviraptor', ja: 'オヴィラプトル', en: 'Oviraptor', size: '2.0 m', scaleTier: 'small', clade: 'Oviraptorosauria', bodyLen: 0.92, neckLen: 1.15, tailLen: 0.95, armLen: 1.0, headType: 'oviraptor',
-    jaDesc: '歯のないオウムのようなくちばしと頭頂部のトサカを持つ。巣の卵を翼で抱いて温める抱卵化石が発見されている。',
-    enDesc: 'Toothless parrot-beaked theropod with a cranial crest, preserved brooding over its clutch of eggs with feathered arms.' },
-  { id: 'gallimimus', ja: 'ガリミムス', en: 'Gallimimus', size: '6.0 m', scaleTier: 'large', clade: 'Ornithomimosauria', bodyLen: 1.15, neckLen: 1.5, tailLen: 1.2, armLen: 0.85, headType: 'ornithomimid',
-    jaDesc: 'ダチョウに酷似した最速クラスのオルニトミモサウルス類。成体の前肢には翼状の羽毛束が発達していた証拠が見つかっている。',
-    enDesc: 'Fast ostrich-mimic dinosaur; adult ornithomimids possessed wing-like pennaceous feather shafts on their forelimbs.' },
-  { id: 'archaeopteryx', ja: '始祖鳥', en: 'Archaeopteryx', size: '0.5 m', scaleTier: 'tiny', clade: 'Avialae', bodyLen: 0.68, neckLen: 0.95, tailLen: 1.35, armLen: 1.35, headType: 'theropod',
-    jaDesc: 'ジュラ紀後期に生息した鳥類と非鳥類型恐竜のミッシングリンク。左右非対称の風切羽と長い尾骨・歯・翼のツメを併せ持つ。',
-    enDesc: 'Late Jurassic transitional avialan combining asymmetrical flight feathers with teeth, clawed fingers, and a long bony tail.' },
-  { id: 'coelophysis', ja: 'コエロフィシス', en: 'Coelophysis', size: '2.8 m', scaleTier: 'small', clade: 'Coelophysoidea', bodyLen: 1.05, neckLen: 1.35, tailLen: 1.35, armLen: 0.65, headType: 'coelophysis',
-    jaDesc: '三畳紀後期のスマートで軽快な初期獣脚類。初期の糸状プロトフェザーを纏わせると野性味と俊敏さが際立つ。',
-    enDesc: 'Slender Late Triassic basal theropod with an elongated snout and S-curved neck, striking in primitive protofeathers.' },
-  { id: 'troodon', ja: 'トロオドン', en: 'Troodon', size: '2.2 m', scaleTier: 'small', clade: 'Troodontidae', bodyLen: 0.95, neckLen: 1.05, tailLen: 1.15, armLen: 1.0, headType: 'theropod',
-    jaDesc: '恐竜の中で最大級の脳化指数と立体視できる大きな眼を持つ知性派獣脚類。北極圏の寒冷地にも適応していた。',
-    enDesc: 'Large-brained, big-eyed nocturnal/polar theropod adapted to high-latitude Cretaceous ecosystems.' },
-  { id: 'leaellynasaura', ja: 'レエリナサウラ', en: 'Leaellynasaura', size: '1.2 m', scaleTier: 'tiny', clade: 'Ornithopoda', bodyLen: 0.85, neckLen: 0.9, tailLen: 1.85, armLen: 0.55, headType: 'ornithopod',
-    jaDesc: '白亜紀の極夜（南極圏）に生息した小型鳥脚類。体長の3倍近くある超ロングな尾と大きな眼が特徴で、モフモフの防寒羽毛が最高に似合う。',
-    enDesc: 'Polar Australian ornithopod famous for its extraordinarily long tail (nearly 3x body length) and large eyes.' },
-  { id: 'pteranodon', ja: 'プテラノドン', en: 'Pteranodon', size: '6.5 m (Wingspan)', scaleTier: 'large', clade: 'Pterosauria', bodyLen: 0.85, neckLen: 1.1, tailLen: 0.25, armLen: 1.75, headType: 'pteranodon',
-    jaDesc: '巨大な頭頂部のトサカと翼開長6〜7mを誇る白亜紀の大型翼竜。体表を覆う毛状組織（ピクノファイバー）にカラフルな鳥類パターンを投影。',
-    enDesc: 'Iconic crested Late Cretaceous pterosaur with a 6.5m wingspan, dressed in vibrant avian-patterned pycnofibers.' },
-  { id: 'protoceratops', ja: 'プロトケラトプス', en: 'Protoceratops', size: '1.8 m', scaleTier: 'small', clade: 'Ceratopsia', bodyLen: 1.0, neckLen: 0.65, tailLen: 0.95, armLen: 0.65, headType: 'ceratopsian',
-    jaDesc: 'フリルとオウムのようなくちばしを持つ初期角竜類。近縁のプシッタコサウルスと同様に尾の背面に剛毛状構造を持っていた可能性が高い。',
-    enDesc: 'Basal neoceratopsian with a prominent neck frill and parrot beak, suited to display plumage along its frill and tail.' },
-  { id: 'psittacosaurus', ja: 'プシッタコサウルス', en: 'Psittacosaurus', size: '1.5 m', scaleTier: 'small', clade: 'Ceratopsia', bodyLen: 0.92, neckLen: 0.65, tailLen: 1.05, armLen: 0.62, headType: 'ceratopsian',
-    jaDesc: '尾の背面に長い剛毛状の羽毛様構造が並んでいた奇跡の化石で有名。カウンターシェーディングの体色や卵黄嚢痕（へその線）も確認されている。',
-    enDesc: 'Famous for fossilized long tail bristles, countershaded skin, and a preserved umbilical scar.' },
-  { id: 'plateosaurus', ja: 'プラテオサウルス', en: 'Plateosaurus', size: '7.5 m', scaleTier: 'large', clade: 'Sauropodomorpha', bodyLen: 1.35, neckLen: 1.4, tailLen: 1.35, armLen: 0.72, headType: 'sauropodomorph',
-    jaDesc: '三畳紀後期の大型古竜脚類。巨大な竜脚類の祖先にあたり、寒冷な季節風の中で羽毛を纏った姿は圧倒的な存在感を放つ。',
-    enDesc: 'Large Late Triassic plateosaurid sauropodomorph; dressing an early giant in lush avian plumage creates a striking silhouette.' }
-];
-
-const BIRD_PRESETS = [
-  { id: 'mejiro', ja: 'メジロ', en: 'Japanese White-eye', primary: '#65a30d', secondary: '#bef264', belly: '#fefce8', accent: '#eab308', eyeRing: true, crestStyle: 'none', iridescent: false },
-  { id: 'kingfisher', ja: 'カワセミ', en: 'Common Kingfisher', primary: '#0284c7', secondary: '#22d3ee', belly: '#ea580c', accent: '#f97316', eyeRing: false, crestStyle: 'sleek', iridescent: true },
-  { id: 'sparrow', ja: 'スズメ', en: 'Eurasian Tree Sparrow', primary: '#92400e', secondary: '#d97706', belly: '#f5f5f4', accent: '#1c1917', eyeRing: false, crestStyle: 'fluffy', iridescent: false },
-  { id: 'crow', ja: 'ハシブトガラス', en: 'Large-billed Crow', primary: '#1e1b4b', secondary: '#312e81', belly: '#0f172a', accent: '#38bdf8', eyeRing: false, crestStyle: 'sleek', iridescent: true },
-  { id: 'great_tit', ja: 'シジュウカラ', en: 'Japanese Tit', primary: '#334155', secondary: '#84cc16', belly: '#f8fafc', accent: '#090d16', eyeRing: false, crestStyle: 'none', iridescent: false },
-  { id: 'bulbul', ja: 'ヒヨドリ', en: 'Brown-eared Bulbul', primary: '#64748b', secondary: '#94a3b8', belly: '#e2e8f0', accent: '#9a3412', eyeRing: false, crestStyle: 'spiky', iridescent: false },
-  { id: 'shimaenaga', ja: 'シマエナガ', en: 'Long-tailed Tit (Shima-enaga)', primary: '#ffffff', secondary: '#f8fafc', belly: '#ffffff', accent: '#1e293b', eyeRing: false, crestStyle: 'fluffy', iridescent: false },
-  { id: 'crane', ja: 'タンチョウ', en: 'Red-crowned Crane', primary: '#f8fafc', secondary: '#e2e8f0', belly: '#ffffff', accent: '#dc2626', eyeRing: false, crestStyle: 'crown_red', iridescent: false },
-  { id: 'flamingo', ja: 'フラミンゴ', en: 'Greater Flamingo', primary: '#f472b6', secondary: '#fbcfe8', belly: '#fdf2f8', accent: '#be185d', eyeRing: false, crestStyle: 'none', iridescent: false },
-  { id: 'mandarin', ja: 'オシドリ', en: 'Mandarin Duck', primary: '#ea580c', secondary: '#0d9488', belly: '#fef3c7', accent: '#7c3aed', eyeRing: true, crestStyle: 'sail', iridescent: true },
-  { id: 'peacock', ja: 'インドクジャク', en: 'Indian Peafowl', primary: '#1d4ed8', secondary: '#059669', belly: '#1e3a8a', accent: '#facc15', eyeRing: false, crestStyle: 'peacock', iridescent: true },
-  { id: 'snowy_owl', ja: 'シロフクロウ', en: 'Snowy Owl', primary: '#f1f5f9', secondary: '#cbd5e1', belly: '#ffffff', accent: '#334155', eyeRing: false, crestStyle: 'fluffy', iridescent: false },
-  { id: 'macaw', ja: 'コンゴウインコ', en: 'Scarlet Macaw', primary: '#dc2626', secondary: '#facc15', belly: '#ef4444', accent: '#2563eb', eyeRing: true, crestStyle: 'sleek', iridescent: false },
-  { id: 'bird_of_paradise', ja: '極楽鳥（フウチョウ）', en: 'Bird-of-Paradise', primary: '#b91c1c', secondary: '#f59e0b', belly: '#7f1d1d', accent: '#10b981', eyeRing: false, crestStyle: 'plume', iridescent: true },
-  { id: 'penguin', ja: 'コウテイペンギン', en: 'Emperor Penguin', primary: '#0f172a', secondary: '#334155', belly: '#ffffff', accent: '#f59e0b', eyeRing: false, crestStyle: 'sleek', iridescent: false }
-];
-
-const POSES = [
-  { id: 'standing',  ja: '🧍 立ち姿・警戒（Alert Standing）', en: '🧍 Alert Standing' },
-  { id: 'courtship', ja: '💃 求愛・翼広げ威嚇（Courtship Display）', en: '💃 Courtship Display / Wing Spread' },
-  { id: 'sprinting', ja: '⚡ 疾走モード（Sprinting）', en: '⚡ High-Speed Sprinting' },
-  { id: 'leaping',   ja: '🦅 獲物へ飛びかかり（Leaping / Pouncing）', en: '🦅 Leaping / Pouncing' },
-  { id: 'preening',  ja: '🪶 羽づくろい・毛づくろい（Preening）', en: '🪶 Preening / Feather Care' },
-  { id: 'sleeping',  ja: '💤 丸まって睡眠（Curled Sleeping）', en: '💤 Curled Sleeping (Secret Belly-Up!)' }
-];
-
-const BACKGROUNDS = [
-  { id: 'cretaceous_forest', ja: '🌲 白亜紀の温帯針葉樹林', en: '🌲 Cretaceous Conifer Forest' },
-  { id: 'gobi_dunes',        ja: '🏜️ ゴビ砂漠の赤茶けた砂丘', en: '🏜️ Gobi Desert Red Dunes' },
-  { id: 'polar_aurora',      ja: '🌌 極夜のオーロラ雪原', en: '🌌 Polar Night Aurora Snowfield' },
-  { id: 'tropical_lagoon',   ja: '🏝️ 白亜紀の熱帯ラグーン・海岸', en: '🏝️ Tropical Cretaceous Lagoon' },
-  { id: 'tokyo_street',      ja: '🏙️ 現代都市の街角（実寸スケール対比）', en: '🏙️ Modern City Street (Real Scale)' },
-  { id: 'studio_dark',       ja: '📸 BBC自然史スタジオ（ダーク背景）', en: '📸 Natural History Studio Dark' }
-];
-
-const SOFT_TISSUE_GACHA = [
-  { id: 'standard', ja: '標準生体復元（Standard）', en: 'Standard Paleo-Anatomy', prob: 0.40 },
-  { id: 'wattle',   ja: '✨ レア：鮮やかな喉の肉垂れ（Dewlap / Wattle）', en: '✨ Rare: Vibrant Throat Wattle', prob: 0.25 },
-  { id: 'crown',    ja: '👑 レア：ディスプレイ冠羽・飾り羽（Display Crest）', en: '👑 Rare: Elaborate Display Crest', prob: 0.20 },
-  { id: 'airsac',   ja: '🎈 激レア：求愛膨張エアサック（Inflatable Throat Sac）', en: '🎈 Ultra-Rare: Inflatable Throat Sac', prob: 0.15 }
-];
-
-let state = {
-  lang: 'ja',
-  dino: 'velociraptor',
-  bird: 'shimaenaga',
-  pose: 'standing',
-  bg: 'cretaceous_forest',
-  gacha: SOFT_TISSUE_GACHA[0],
-  isBellyUp: false,
-  customPalette: null
-};
-
-function rollSoftTissue() {
-  const r = Math.random();
-  let acc = 0;
-  for (const item of SOFT_TISSUE_GACHA) {
-    acc += item.prob;
-    if (r <= acc) return item;
-  }
-  return SOFT_TISSUE_GACHA[0];
-}
-
-function toggleLang() {
-  state.lang = state.lang === 'ja' ? 'en' : 'ja';
-  renderUI();
-  generateDinosaurImage(false);
-}
-
-function toggleModal(open) {
-  document.getElementById('scienceModal').classList.toggle('open', open);
-}
-
-function handleImageUpload(e) {
-  const file = e.target.files[0];
-  if (!file) return;
-  const reader = new FileReader();
-  reader.onload = function(ev) {
-    const img = new Image();
-    img.onload = function() {
-      const c = document.createElement('canvas');
-      c.width = 32; c.height = 32;
-      const ctx = c.getContext('2d');
-      ctx.drawImage(img, 0, 0, 32, 32);
-      const data = ctx.getImageData(0, 0, 32, 32).data;
-      let r1=0,g1=0,b1=0, r2=0,g2=0,b2=0, n=0;
-      for (let i = 0; i < data.length; i += 16) {
-        r1 += data[i]; g1 += data[i+1]; b1 += data[i+2];
-        r2 += data[i+4]; g2 += data[i+5]; b2 += data[i+6];
-        n++;
+  <script>
+    /**
+     * 15種類の古生物モデル（獣脚類10種＋鳥盤類・竜脚形類・翼竜5種）
+     */
+    const DINO_MODELS = [
+      {
+        id: "velociraptor",
+        icon: "🦖",
+        nameJa: "ベロキラプトル",
+        nameEn: "Velociraptor",
+        groupJa: "獣脚類・ドロマエオサウルス科",
+        groupEn: "Theropod · Dromaeosaurid",
+        sizeClass: "tiny",
+        scaleHint: "tiny border-collie / turkey-sized predator whose head reaches only up to a human's knee height (approx. 50cm tall, 15kg—smaller than a bicycle wheel or park bench seat, NEVER human-sized like Jurassic Park)",
+        promptBody: "an anatomically accurate Velociraptor mongoliensis dinosaur (tiny knee-high turkey/border-collie sized predator, ~50cm tall, long narrow upturned snout, thick feathered tail with a fan at the tip, sickle claw on the second toe, short compact dinosaur arms edged with modest-sized arm feathers leaving its three sharp hand claws clearly exposed, strictly two forelimbs only)",
+        triviaJa: "前腕の尺骨に風切羽が生えていた証拠「羽軸瘤（クイルノブ）」が化石から発見された代表種。実際は七面鳥〜ボーダーコリー大のスマートな小型捕食者でした。",
+        triviaEn: "Fossilized quill knobs on its forearm ulna prove Velociraptor bore long wing feathers, though it was actually a knee-high, turkey-sized predator."
+      },
+      {
+        id: "tyrannosaurus",
+        icon: "👑",
+        nameJa: "T-rex (亜成体)",
+        nameEn: "T. rex (Subadult)",
+        groupJa: "獣脚類・ティラノサウルス科",
+        groupEn: "Theropod · Tyrannosaurid",
+        sizeClass: "giant",
+        scaleHint: "massive 8-meter-long apex predator standing over 2.6 meters tall at the hip, towering over parked sedans and streetlamps",
+        promptBody: "a massive subadult Tyrannosaurus rex dinosaur (8 meters long, heavy deep skull, powerful muscular legs, thick long tail, tiny two-fingered forelimbs, covered in a dense coat of shaggy hair-like protofeathers along its back, neck, and tail)",
+        triviaJa: "ティラノサウルス上科の祖先（ディロングやユウティラヌス）が全身羽毛だったことから、幼体〜亜成体のT-rexも保温用のフサフサとしたプロトフェザーを纏っていたと考えられています。",
+        triviaEn: "Given feathered ancestors like Dilong and Yutyrannus, subadult T. rex likely sported a thick coat of shaggy insulating protofeathers."
+      },
+      {
+        id: "microraptor",
+        icon: "🦅",
+        nameJa: "ミクロラプトル",
+        nameEn: "Microraptor",
+        groupJa: "獣脚類・四翼恐竜",
+        groupEn: "Theropod · Four-Winged",
+        sizeClass: "tiny",
+        scaleHint: "crow-sized miniature four-winged dinosaur (~80cm including long tail, ~1kg—smaller than a car tire or bicycle wheel)",
+        promptBody: "a crow-sized Microraptor gui four-winged dinosaur with long asymmetrical flight feathers on both its two arms and hind legs (strictly two arms and two legs total, no extra wings on the back), plus a diamond-shaped tail fan",
+        triviaJa: "前足だけでなく後ろ足にも風切羽を持つ「4枚の翼」の小型恐竜。化石のメラノソーム（色素胞）解析により、実際にカラスのような構造色の光沢があったことが判明しています。",
+        triviaEn: "A crow-sized four-winged dromaeosaurid with flight feathers on both arms and legs; fossil melanosomes revealed an iridescent sheen."
+      },
+      {
+        id: "therizinosaurus",
+        icon: "⚔️",
+        nameJa: "テリジノサウルス",
+        nameEn: "Therizinosaurus",
+        groupJa: "獣脚類・テリジノサウルス科",
+        groupEn: "Theropod · Therizinosaurid",
+        sizeClass: "giant",
+        scaleHint: "colossal 9-meter-long, 4.5-meter-tall pot-bellied dinosaur towering like a two-story building",
+        promptBody: "a colossal Therizinosaurus cheloniformis dinosaur with a small head on a long neck, wide pot-bellied torso covered in dense shaggy feathers, and two arms bearing gigantic 1-meter-long scythe-like hand claws (strictly two forelimbs only)",
+        triviaJa: "全長9〜10m、前足のカギヅメだけで約1mにも達する異形の植物食獣脚類。近縁種ベイピアオサウルスの化石から全身が羽毛に覆われていたことが分かっています。",
+        triviaEn: "A towering 9-meter herbivorous theropod wielding 1-meter scythe claws, clad in dense shaggy plumage like its relative Beipiaosaurus."
+      },
+      {
+        id: "deinonychus",
+        icon: "🐺",
+        nameJa: "デイノニクス",
+        nameEn: "Deinonychus",
+        groupJa: "獣脚類・ドロマエオサウルス科",
+        groupEn: "Theropod · Dromaeosaurid",
+        sizeClass: "medium",
+        scaleHint: "wolf-to-human-chest-height predator (~3.4m long, ~1.2m tall at the hip—roughly waist/chest height next to a parked bicycle or guardrail)",
+        promptBody: "a muscular Deinonychus antirrhopus dinosaur (wolf-sized pack hunter, deep snout, large sickle claw on each foot, thick feathered tail, short compact dinosaur arms edged with modest-sized arm feathers leaving its three sharp hand claws clearly exposed, strictly two forelimbs only)",
+        triviaJa: "映画『ジュラシック・パーク』のラプトルの実際のモデルとなった体長3.4mの中型捕食者。全身の骨格と羽毛バランスが最も精悍なハンターです。",
+        triviaEn: "The real-life inspiration for Jurassic Park's raptors—a 3.4-meter pack-hunting dromaeosaurid built for agility and power."
+      },
+      {
+        id: "oviraptor",
+        icon: "🦜",
+        nameJa: "オヴィラプトル",
+        nameEn: "Oviraptor",
+        groupJa: "獣脚類・オヴィラプトロサウルス類",
+        groupEn: "Theropod · Oviraptorosaur",
+        sizeClass: "medium",
+        scaleHint: "emu/cassowary-sized dinosaur (~1.8m long, ~1.1m tall—about waist height next to a café chair or guardrail)",
+        promptBody: "an Oviraptor philoceratops dinosaur with a toothless parrot-like beak, distinctive head crest, long neck, a large fan of tail feathers (pygostyle), and short compact feathered arms with clawed fingers (strictly two forelimbs only)",
+        triviaJa: "卵の巣を抱いて温める化石が発見された「良き親」の恐竜。尾の先端に尾端骨（ピゴスタイル）を持ち、クジャクのように大きな扇状の尾羽を広げて求愛していました。",
+        triviaEn: "Found brooding over nests of eggs, Oviraptor possessed a bird-like pygostyle supporting a broad, showy tail fan."
+      },
+      {
+        id: "gallimimus",
+        icon: "🦩",
+        nameJa: "ガリミムス",
+        nameEn: "Gallimimus",
+        groupJa: "獣脚類・オルニトミモサウルス類",
+        groupEn: "Theropod · Ornithomimosaur",
+        sizeClass: "medium",
+        scaleHint: "ostrich-proportioned runner (~2m tall at the head, ~6m long including tail—comparable to a tall horse or SUV height)",
+        promptBody: "a fast-running ostrich-like Gallimimus bullatus dinosaur with a long slender neck, toothless beak, long powerful hind legs, and compact feathered arms with three-fingered hands (strictly two forelimbs only)",
+        triviaJa: "ダチョウにそっくりな「ダチョウ恐竜」の代表格。カナダで発見された近縁種オルニトミムスの化石から、成体になると前腕に翼状の羽毛が生えることが判明しています。",
+        triviaEn: "An ostrich-mimic dinosaur; fossils of its close relative Ornithomimus show adults developed wing-like arm plumage."
+      },
+      {
+        id: "archaeopteryx",
+        icon: "🕊️",
+        nameJa: "始祖鳥",
+        nameEn: "Archaeopteryx",
+        groupJa: "原鳥類・ジュラ紀後期",
+        groupEn: "Avialan · Late Jurassic",
+        sizeClass: "tiny",
+        scaleHint: "magpie/raven-sized prehistoric bird (~50cm long—smaller than a car wheel or park bench seat)",
+        promptBody: "a magpie-sized Archaeopteryx lithographica primitive bird-dinosaur with broad feathered wings bearing three clawed fingers at the wing bend, a toothed reptilian snout, and a long bony feathered tail (strictly two wings and two legs)",
+        triviaJa: "1861年にドイツのゾルンホーフェンで発見された「恐竜と鳥類をつなぐミッシングリンク」。翼に3本の指と爪を残し、長い骨の尻尾に羽毛が並んでいます。",
+        triviaEn: "Discovered in 1861, Archaeopteryx bridges non-avian theropods and modern birds with clawed wings, teeth, and a long bony feathered tail."
+      },
+      {
+        id: "coelophysis",
+        icon: "🦎",
+        nameJa: "コエロフィシス",
+        nameEn: "Coelophysis",
+        groupJa: "初期獣脚類・三畳紀後期",
+        groupEn: "Early Theropod · Late Triassic",
+        sizeClass: "medium",
+        scaleHint: "slender greyhound-height early theropod (~2.8m long including whip-like tail, ~0.9m tall at the hip—waist height)",
+        promptBody: "a sleek, slender Coelophysis bauri early theropod dinosaur with an elongated narrow skull, S-curved neck, long whip-like tail, three-fingered grasping hands, and a light coat of fine hair-like insulating protofeathers along its neck, back, and tail (strictly two forelimbs only)",
+        triviaJa: "約2億1000万年前の三畳紀後期に生きたスマートな初期獣脚類。中空の軽い骨と気嚢システムを持ち、寒冷な夜間の体温維持のために産毛状のプロトフェザーを纏っていたと復元されます。",
+        triviaEn: "A sleek Late Triassic theropod with hollow bones and an avian-style air-sac respiratory system, likely insulated by fine hair-like protofeathers."
+      },
+      {
+        id: "troodon",
+        icon: "🦉",
+        nameJa: "トロオドン",
+        nameEn: "Troodon",
+        groupJa: "獣脚類・トロオドン科",
+        groupEn: "Theropod · Troodontid",
+        sizeClass: "medium",
+        scaleHint: "slender coyote-to-human-waist-height nocturnal hunter (~2.4m long, ~1.0m tall—next to a bicycle or guardrail)",
+        promptBody: "an agile Troodon formosus dinosaur with large forward-facing nocturnal eyes, a narrow pointed snout, long slender legs with a raised sickle claw, a feathered tail fan, and compact dinosaur arms edged with well-developed flight-like arm feathers leaving its clawed fingers visible (strictly two forelimbs only)",
+        triviaJa: "恐竜の中で体重比の脳容積が最大級だった知性派ハンター。大きな前向きの眼を持ち、夜行性あるいは薄明薄暮性のフクロウのような生活を送っていたと考えられています。",
+        triviaEn: "Famous for one of the largest brain-to-body ratios among dinosaurs, Troodon had large forward-facing eyes suited for low-light hunting."
+      },
+      {
+        id: "leaellynasaura",
+        icon: "🌌",
+        nameJa: "レエリナサウラ",
+        nameEn: "Leaellynasaura",
+        groupJa: "鳥盤類・極地鳥脚類",
+        groupEn: "Ornithischian · Polar Ornithopod",
+        sizeClass: "tiny",
+        scaleHint: "fox/wallaby-sized polar dinosaur (~1.2m long mostly tail, ~40cm tall—smaller than a bicycle wheel or park bench)",
+        promptBody: "a small fox-sized polar Leaellynasaura amicagraphica ornithopod dinosaur with remarkably large eyes for polar winter darkness, an extraordinarily long slender tail (three times its body length), and a thick fluffy coat of insulating downy feathers across its body and tail (strictly two small arms and two legs)",
+        triviaJa: "白亜紀前期、南極圏に位置していたオーストラリア南部で生き抜いた極地恐竜。数ヶ月続く極夜の暗闇を見るための大きな眼と、寒さをしのぐモフモフの羽毛を持っていたと考えられています。",
+        triviaEn: "A small polar ornithopod that endured months of Antarctic winter darkness using oversized eyes and a thick coat of insulating downy plumage."
+      },
+      {
+        id: "pteranodon",
+        icon: "🦇",
+        nameJa: "プテラノドン",
+        nameEn: "Pteranodon",
+        groupJa: "翼竜類・プテラノドン科（近縁枠）",
+        groupEn: "Pterosaur · Pteranodontid",
+        sizeClass: "giant",
+        scaleHint: "colossal flying reptile with a 6.5-meter (21-foot) wingspan—wider than a city bus or parked sedan, standing ~1.8 meters tall when folded on the ground",
+        promptBody: "a colossal Pteranodon longiceps pterosaur with an enormous 6.5-meter wingspan, a long toothless pointed beak, a sweeping backward cranial crest, leathery wing membranes supported by an elongated fourth finger, and a dense fuzzy coat of hair-like pycnofiber feathers covering its torso, neck, and head crest (strictly two wings and two hind legs)",
+        triviaJa: "※厳密には恐竜に近縁な「翼竜」ですが、近年の化石研究で翼竜も恐竜と共通の羽毛（ピクノファイバー）を全身に纏っていたことが判明！翼開長6〜7mの巨体に鳥の配色を映すと圧巻です。",
+        triviaEn: "Technically a close cousin of dinosaurs, fossilized melanosomes prove pterosaurs also grew branching fuzzy feathers (pycnofibers) across their bodies."
+      },
+      {
+        id: "protoceratops",
+        icon: "🛡️",
+        nameJa: "プロトケラトプス",
+        nameEn: "Protoceratops",
+        groupJa: "鳥盤類・初期角竜類",
+        groupEn: "Ornithischian · Ceratopsian",
+        sizeClass: "medium",
+        scaleHint: "sheep/wild-boar-sized quadrupedal dinosaur (~1.8m long, ~0.7m tall at the frill—below waist height)",
+        promptBody: "a sheep-sized quadrupedal Protoceratops andrewsi ceratopsian dinosaur with a curved parrot beak, broad neck frill, scaly torso, and a row of long quill-like bristle feathers standing upright along the top of its tail (strictly four legs, no wings)",
+        triviaJa: "トリケラトプスの祖先にあたる小型角竜。近縁種プシッタコサウルスの化石から、角竜類の仲間も尻尾の背面にブラシ状の剛毛羽毛を生やしていたことが判明しています。",
+        triviaEn: "An early hornless ceratopsian reconstructed with a row of long bristle-like tail quills inspired by its relative Psittacosaurus."
+      },
+      {
+        id: "psittacosaurus",
+        icon: "🦔",
+        nameJa: "プシッタコサウルス",
+        nameEn: "Psittacosaurus",
+        groupJa: "鳥盤類・オウム恐竜",
+        groupEn: "Ornithischian · Parrot Lizard",
+        sizeClass: "tiny",
+        scaleHint: "gazelle/corgi-sized bipedal dinosaur (~1.5m long including tail, ~60cm tall—lower than a park bench seat)",
+        promptBody: "a small bipedal Psittacosaurus dinosaur with a boxy parrot-like snout, cheek horns, smooth counter-shaded skin, and a dramatic row of long hollow quill-like bristle feathers sprouting along the top of its tail (strictly two small arms and two legs, no wings)",
+        triviaJa: "「オウムトカゲ」の名を持つ初期角竜。中国遼寧省の奇跡の化石から、皮膚の色彩パターン（カウンターシェーディング）と尻尾のトゲ状羽毛が完璧な状態で発見されました。",
+        triviaEn: "Exceptional Liaoning fossils preserved Psittacosaurus's exact counter-shaded skin tones and a row of long hollow tail bristles."
+      },
+      {
+        id: "plateosaurus",
+        icon: "🦕",
+        nameJa: "プラテオサウルス",
+        nameEn: "Plateosaurus",
+        groupJa: "竜脚形類・古竜脚類",
+        groupEn: "Sauropodomorph · Triassic",
+        sizeClass: "giant",
+        scaleHint: "massive 7-meter-long bipedal-capable prosauropod standing ~2.5 meters tall—towering over cars and street signs",
+        promptBody: "a large 7-meter-long Plateosaurus engelhardti sauropodomorph dinosaur with a long flexible neck, small head, bulky barrel-shaped body, five-fingered grasping hands with a large thumb claw, long tail, and a speculative coat of fine downy protofeathers along its neck and back (strictly two arms and two hind legs, no wings)",
+        triviaJa: "ブラキオサウルスなど巨大竜脚類の祖先にあたる三畳紀の古竜脚類。恐竜全体の共通祖先に羽毛があった可能性に基づき、首や背中に産毛状のプロトフェザーを配した最新学説モデルです。",
+        triviaEn: "A Triassic ancestor of giant sauropods, reconstructed here with fine insulating protofeathers inherited from the common dinosaur ancestor."
       }
-      const hex = (r,g,b) => '#' + [r,g,b].map(v => Math.min(255, Math.round(v/n)).toString(16).padStart(2,'0')).join('');
-      state.customPalette = {
-        id: 'custom', ja: 'カスタム画像羽毛', en: 'Custom Photo Plumage',
-        primary: hex(r1,g1,b1),
-        secondary: hex(r2,g2,b2),
-        belly: '#f8fafc',
-        accent: '#fbbf24',
-        eyeRing: true,
-        crestStyle: 'plume',
-        iridescent: true
+    ];
+
+    /**
+     * 14種類の現生鳥類カラー＆パターンプリセット
+     */
+    const BIRD_PRESETS = [
+      {
+        id: "mejiro",
+        nameJa: "メジロ",
+        nameEn: "White-eye",
+        colors: ["#65a30d", "#fef08a", "#ffffff"],
+        promptDesc: "vibrant olive-green dorsal plumage, bright lemon-yellow throat and undertail, soft pale gray belly, and a crisp white ring around each eye, inspired by a Japanese White-eye (Zosterops japonicus)",
+        triviaJa: "背中の鮮やかなウグイス色と喉元のレモンイエロー、そして目の周りの白いアイリングが特徴的な森林の迷彩＆ディスプレイ配色です。",
+        triviaEn: "Vibrant olive-green upperparts paired with a lemon-yellow throat and a distinctive crisp white eye-ring."
+      },
+      {
+        id: "kingfisher",
+        nameJa: "カワセミ",
+        nameEn: "Kingfisher",
+        colors: ["#0284c7", "#f97316", "#38bdf8"],
+        promptDesc: "iridescent electric turquoise and cobalt-blue back and wing feathers, rich rufous-orange chest and belly, and white cheek patches, inspired by a Common Kingfisher",
+        triviaJa: "「渓流の宝石」と呼ばれる構造色のコバルトブルーと、お腹の鮮やかなオレンジ色のコントラストを恐竜の羽毛へ大胆に転写しました。",
+        triviaEn: "Iridescent structural turquoise-blue dorsal plumage contrasted against a rich rufous-orange breast."
+      },
+      {
+        id: "sparrow",
+        nameJa: "スズメ",
+        nameEn: "Sparrow",
+        colors: ["#92400e", "#f5f5f4", "#1c1917"],
+        promptDesc: "realistic earthy chestnut-brown plumage streaked with black on the back, warm buff-white underparts, a rufous crown, and distinct black cheek patches on white cheeks, inspired by a Eurasian Tree Sparrow",
+        triviaJa: "最もリアルに「実在しそう！」と感じさせる茶褐色の保護色。背中の縦斑と頬の黒いワンポイントが野生動物らしい説得力を生みます。",
+        triviaEn: "Naturalistic chestnut-brown streaked camouflage with white cheeks and signature black cheek spots."
+      },
+      {
+        id: "crow",
+        nameJa: "カラス",
+        nameEn: "Crow / Raven",
+        colors: ["#09090b", "#312e81", "#064e3b"],
+        promptDesc: "glossy jet-black plumage with subtle iridescent purple, violet, and deep emerald-green metallic sheen catching the sunlight, inspired by a Carrion Crow or Common Raven",
+        triviaJa: "ミクロラプトルの化石メラノソーム解析で実際に確認された「濡れ羽色」。単なる黒ではなく、光の角度で紫や緑に輝く構造色が特徴です。",
+        triviaEn: "Glossy jet-black feathers shimmering with iridescent violet and emerald sheen—scientifically confirmed in Microraptor fossils."
+      },
+      {
+        id: "great_tit",
+        nameJa: "シジュウカラ",
+        nameEn: "Japanese Tit",
+        colors: ["#1e293b", "#f8fafc", "#84cc16"],
+        promptDesc: "glossy black head with bright white cheek patches, a bold black vertical necktie stripe running down a white chest, and moss-green wings with white wing bars, inspired by a Japanese Tit",
+        triviaJa: "白い頬と胸元を縦に走る「黒いネクタイ模様」がトレードマーク。白黒の強いコントラストは輪郭を分断する迷彩効果も持っています。",
+        triviaEn: "Glossy black cap, bright white cheeks, moss-green back, and a bold black necktie stripe down the chest."
+      },
+      {
+        id: "bulbul",
+        nameJa: "ヒヨドリ",
+        nameEn: "Brown-eared Bulbul",
+        colors: ["#64748b", "#9a3412", "#cbd5e1"],
+        promptDesc: "scruffy ash-gray and slate-brown plumage with tousled spiky crown feathers, warm chestnut-brown ear/cheek patches, and mottled white-and-gray scalloped barring on the chest and belly, inspired by a Brown-eared Bulbul (Hypsipetes amaurotis)",
+        triviaJa: "ボサッと逆立った灰褐色の冠羽と頬の茶色いチーク、お腹のうろこ状の白斑が特徴。日本でおなじみの野鳥の配色ですが、獣脚類に着せると驚くほどリアルな野生の捕食者感が出ます。",
+        triviaEn: "Tousled ash-gray crown feathers, warm chestnut ear patches, and mottled gray-and-white belly barring."
+      },
+      {
+        id: "shima_enaga",
+        nameJa: "シマエナガ",
+        nameEn: "Shima-Enaga (Long-tailed Tit)",
+        colors: ["#ffffff", "#1e293b", "#fbcfe8"],
+        promptDesc: "ultra-fluffy pure snow-white cotton-ball plumage across the head and body with a pure white face (no dark eyebrow stripe), jet-black wing and tail feathers edged with white and soft blush-pink shoulder accents, inspired by a Hokkaido Shima-Enaga (Aegithalos caudatus japonicus)",
+        triviaJa: "北海道に生息する「雪の妖精」。真っ白でモフモフの綿毛ボディと、翼・長い尾羽に入る黒と淡いピンクのコントラストは、小型羽毛恐竜との相性が抜群です。",
+        triviaEn: "Hokkaido's 'Snow Fairy'—ultra-fluffy pure snow-white plumage accented with jet-black and soft rose-pink wing and tail feathers."
+      },
+      {
+        id: "red_crowned_crane",
+        nameJa: "タンチョウ",
+        nameEn: "Red-crowned Crane",
+        colors: ["#f8fafc", "#dc2626", "#09090b"],
+        promptDesc: "majestic snow-white body plumage paired with a vivid crimson-red bare skin crown patch on top of the head, sleek jet-black neck stripes, and dramatic jet-black secondary wing feathers forming a bustle over the tail, inspired by a Japanese Red-crowned Crane (Grus japonensis)",
+        triviaJa: "純白の羽毛に頭頂部の鮮やかな赤（丹頂）、首筋から翼の後端にかけての漆黒が映える気品あふれる配色。大型獣脚類やプテラノドンに適用すると神々しい風格が生まれます。",
+        triviaEn: "Snow-white plumage crowned with a vivid crimson patch and bold jet-black neck and secondary wing feathers."
+      },
+      {
+        id: "flamingo",
+        nameJa: "フラミンゴ",
+        nameEn: "Flamingo",
+        colors: ["#fb7185", "#fda4af", "#0f172a"],
+        promptDesc: "vivid coral-pink and pastel rose-salmon plumage across the body and neck with jet-black primary flight feathers on the wing tips, inspired by an American Flamingo",
+        triviaJa: "甲殻類や藻類に含まれるカロテノイド色素を羽毛に蓄積した鮮やかなサーモンピンク。翼を広げると先端の黒い風切羽が際立ちます。",
+        triviaEn: "Vivid coral-pink and rose-salmon plumage accented by jet-black primary flight feathers at the wingtips."
+      },
+      {
+        id: "mandarin_duck",
+        nameJa: "オシドリ",
+        nameEn: "Mandarin Duck",
+        colors: ["#ea580c", "#7e22ce", "#facc15"],
+        promptDesc: "ornate multicolored plumage featuring a metallic purple breast, copper-orange side whiskers, crisp white eye stripes, emerald-blue crown, and golden-orange sail-like wing feathers, inspired by a male Mandarin Duck",
+        triviaJa: "鳥類界屈指のド派手な求愛ディスプレイ羽。特に大型の羽毛恐竜やオヴィラプトルに適用すると、圧倒的な王者の風格が出ます。",
+        triviaEn: "Extravagant courtship plumage blending metallic purple, copper-orange whiskers, white eye stripes, and golden sail feathers."
+      },
+      {
+        id: "peacock",
+        nameJa: "クジャク",
+        nameEn: "Peafowl",
+        colors: ["#0d9488", "#1d4ed8", "#eab308"],
+        promptDesc: "iridescent royal-blue neck and chest feathers paired with emerald-green and bronze tail train feathers adorned with vivid blue-and-gold eyespots (ocelli), inspired by an Indian Peafowl",
+        triviaJa: "オヴィラプトルや始祖鳥の大きな尾羽に目玉模様（眼状紋）を展開させることで、天敵への威嚇とメスへのアピールを兼ねた華麗な復元になります。",
+        triviaEn: "Iridescent royal-blue neck feathers paired with emerald tail feathers studded with vivid blue-and-gold eyespots."
+      },
+      {
+        id: "snowy_owl",
+        nameJa: "シロフクロウ",
+        nameEn: "Snowy Owl",
+        colors: ["#f8fafc", "#cbd5e1", "#1e293b"],
+        promptDesc: "thick snowy-white winter plumage delicately barred with dark charcoal-brown speckles and crescent spots, with piercing golden-amber eyes, inspired by a Snowy Owl",
+        triviaJa: "北極圏に生息するシロフクロウの雪迷彩。寒冷地の羽毛恐竜レエリナサウラや雪原背景との相性が抜群です。",
+        triviaEn: "Dense snowy-white winter plumage finely barred with dark charcoal speckles and bright golden eyes."
+      },
+      {
+        id: "scarlet_macaw",
+        nameJa: "コンゴウインコ",
+        nameEn: "Scarlet Macaw",
+        colors: ["#ef4444", "#facc15", "#2563eb"],
+        promptDesc: "brilliant tropical tri-color plumage featuring fiery scarlet-red feathers across the head, neck, and back, vivid sunshine-yellow upper wing coverts, and electric cobalt-blue flight and tail feathers, inspired by a Scarlet Macaw",
+        triviaJa: "熱帯雨林の宝石と呼ばれる燃えるような真紅・黄金イエロー・コバルトブルーの原色トリコロール。白亜紀のジャングルで圧倒的な存在感を放つ極彩色モデルです。",
+        triviaEn: "Dazzling tropical plumage combining fiery scarlet-red body feathers, sunshine-yellow wing coverts, and cobalt-blue flight feathers."
+      },
+      {
+        id: "bird_of_paradise",
+        nameJa: "極楽鳥(フウチョウ)",
+        nameEn: "Bird-of-Paradise",
+        colors: ["#10b981", "#f59e0b", "#be123c"],
+        promptDesc: "extravagant tropical Bird-of-Paradise (Paradisaea) plumage featuring an iridescent emerald-green throat, golden-yellow crown, rich velvety maroon-chestnut body, and cascading delicate golden-orange and crimson lacy flank plumes",
+        triviaJa: "進化の極致ともいえる熱帯の極楽鳥（フウチョウ）の求愛羽。エメラルドグリーンの喉元と黄金色の頭、レースのように広がる飾り羽が恐竜を神話の霊鳥へと変貌させます。",
+        triviaEn: "Extravagant Paradisaea courtship plumage with an iridescent emerald throat, golden crown, and cascading lacy flank plumes."
+      },
+      {
+        id: "emperor_penguin",
+        nameJa: "コウテイペンギン",
+        nameEn: "Emperor Penguin",
+        colors: ["#0f172a", "#f8fafc", "#f59e0b"],
+        promptDesc: "sleek tuxedo-like Emperor Penguin plumage featuring a glossy jet-black head and back, crisp snow-white belly, and a luminous golden-orange to lemon-yellow auricular gradient blending down the sides of the neck and upper chest, inspired by an Emperor Penguin (Aptenodytes forsteri)",
+        triviaJa: "南極の王者コウテイペンギンの気品あふれるタキシード配色。漆黒の背中と純白のお腹、そして首元から胸にかけて溶け込む黄金色のグラデーションが大型獣脚類やプテラノドンに驚くほど似合います。",
+        triviaEn: "Regal Emperor Penguin plumage pairing a glossy black back and snow-white belly with a radiant golden-orange neck gradient."
+      }
+    ];
+
+    const POSE_OPTIONS = [
+      {
+        id: "standing",
+        icon: "🧍",
+        nameJa: "立ち姿・警戒",
+        nameEn: "Alert Standing",
+        promptText: "standing alert in a dynamic three-quarter full-body profile pose, head turned slightly toward the camera, showing its full silhouette and detailed plumage clearly"
+      },
+      {
+        id: "display",
+        icon: "💃",
+        nameJa: "求愛・翼広げ威嚇",
+        nameEn: "Courtship Display",
+        promptText: "performing a dramatic courtship and territorial threat display, puffing out its chest feathers, fanning its tail plumes wide, and spreading its two feathered forelimbs outward to show off the full wing and body plumage patterns"
+      },
+      {
+        id: "sprinting",
+        icon: "⚡",
+        nameJa: "疾走モード",
+        nameEn: "Sprinting",
+        promptText: "sprinting at high speed across the terrain, body and long tail held horizontally for balance, kicking up dust and leaves in an action wildlife shot"
+      },
+      {
+        id: "pouncing",
+        icon: "🦅",
+        nameJa: "獲物へ飛びかかり",
+        nameEn: "Leaping / Pouncing",
+        promptText: "leaping mid-air in a dramatic predatory pounce, its two feathered forelimbs spread wide for stability and hind legs thrust forward"
+      },
+      {
+        id: "preening",
+        icon: "🪶",
+        nameJa: "羽づくろい・毛づくろい",
+        nameEn: "Preening / Feather Care",
+        promptText: "curving its neck gracefully to preen and groom the feathers along its forelimb or flank with its snout/beak, an intimate naturalistic bird-like behavioral pose showing off the intricate texture of individual feathers"
+      },
+      {
+        id: "sleeping",
+        icon: "💤",
+        nameJa: "丸まって睡眠",
+        nameEn: "Curled Sleeping",
+        promptText: "curled up peacefully asleep on the ground like a resting modern bird, long tail wrapped around its body and head tucked gently beneath its feathered wing (inspired by the Mei long sleeping dinosaur fossil)"
+      }
+    ];
+
+    const BG_PROMPTS = {
+      cretaceous_forest: "in a lush misty Cretaceous primeval forest with giant ferns, araucaria conifers, and warm dappled sunlight filtering through the canopy",
+      modern_city: "on a realistic modern city street corner in Tokyo/urban downtown with asphalt crosswalks, sidewalks, parked cars, streetlamps, bicycles, and storefronts providing clear real-world scale reference (strictly respecting true-to-life animal scale)",
+      misty_mountains: "on a mossy rocky outcrop overlooking a misty prehistoric mountain valley at golden hour",
+      snow_tundra: "in a tranquil snow-dusted northern boreal forest with light falling snowflakes and soft winter light",
+      arid_badlands: "in sunlit red-sandstone Cretaceous badlands with sparse scrub vegetation and dramatic natural lighting",
+      museum_studio: "isolated against a clean neutral pale-gray natural history museum studio backdrop with soft rim lighting"
+    };
+
+    const WATTLE_PROMPTS = [
+      "featuring a vivid crimson-red fleshy turkey-like throat wattle and snood hanging beneath its lower jaw",
+      "with bright cobalt-blue and violet cassowary-style fleshy neck wattles",
+      "sporting an inflatable scarlet-orange throat pouch (gular sac) like a frigatebird or grouse",
+      "adorned with paired bright coral-pink fleshy cheek lappets and chin wattles like a junglefowl"
+    ];
+
+    const CREST_PROMPTS = [
+      "crowned with an extravagant fan-shaped feathered head crest (like a hoopoe or cockatoo)",
+      "featuring long sweeping ornamental display plumes trailing from the back of its head and tail",
+      "sporting a vibrant fleshy rooster-like comb and iridescent brow plumes",
+      "with dramatic swept-back ear tufts and elongated courtship tail streamers"
+    ];
+
+    // アプリ状態
+    let currentLang = "ja";
+    let selectedDinoId = "velociraptor";
+    let selectedBirdId = "mejiro";
+    let selectedPoseId = "standing";
+    let uploadedImageBase64 = null;
+    let uploadedImageMime = null;
+    let lastGeneratedDataUrl = null;
+    let isGenerating = false;
+
+    const apiKey = ""; // Canvasランタイム自動注入
+    const MODEL_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+
+    /**
+     * 指数バックオフ付きフェッチヘルパー
+     */
+    async function fetchWithBackoff(url, options, maxRetries = 5) {
+      let delay = 1000;
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const res = await fetch(url, options);
+          if (res.ok) return res;
+          if (attempt === maxRetries) return res;
+        } catch (err) {
+          if (attempt === maxRetries) throw err;
+        }
+        await new Promise(r => setTimeout(r, delay));
+        delay *= 2;
+      }
+    }
+
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      toast.textContent = msg;
+      toast.classList.remove("hidden");
+      clearTimeout(toast._timer);
+      toast._timer = setTimeout(() => toast.classList.add("hidden"), 3200);
+    }
+
+    /**
+     * UIカードの初期化＆再描画
+     */
+    function renderSelectionGrids() {
+      const isEn = currentLang === "en";
+
+      // 恐竜グリッド
+      const dinoGrid = document.getElementById("dino-grid");
+      dinoGrid.innerHTML = DINO_MODELS.map(d => {
+        const active = d.id === selectedDinoId ? "active" : "";
+        return `
+          <button data-dino="${d.id}" class="preset-card dino-card ${active} p-2 rounded-xl bg-slate-900/90 border border-slate-800 text-left flex flex-col gap-0.5">
+            <div class="flex items-center justify-between">
+              <span class="text-base">${d.icon}</span>
+              <span class="text-[9px] text-slate-400 font-mono">#${DINO_MODELS.indexOf(d) + 1}</span>
+            </div>
+            <div class="text-[11px] font-bold text-white truncate">${isEn ? d.nameEn : d.nameJa}</div>
+          </button>
+        `;
+      }).join("");
+
+      dinoGrid.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedDinoId = btn.dataset.dino;
+          renderSelectionGrids();
+          updateRecipeSummary();
+        });
+      });
+
+      // 鳥類グリッド
+      const birdGrid = document.getElementById("bird-grid");
+      birdGrid.innerHTML = BIRD_PRESETS.map(b => {
+        const active = (!uploadedImageBase64 && b.id === selectedBirdId) ? "active" : "";
+        const dots = b.colors.map(c => `<span class="w-2.5 h-2.5 rounded-full border border-white/30" style="background:${c}"></span>`).join("");
+        return `
+          <button data-bird="${b.id}" class="preset-card ${active} px-2.5 py-2 rounded-xl bg-slate-900/90 border border-slate-800 text-left flex items-center justify-between gap-1.5">
+            <span class="text-[11px] font-bold text-white truncate">${isEn ? b.nameEn : b.nameJa}</span>
+            <div class="flex items-center gap-0.5 shrink-0">${dots}</div>
+          </button>
+        `;
+      }).join("");
+
+      birdGrid.querySelectorAll("button").forEach(btn => {
+        btn.addEventListener("click", () => {
+          selectedBirdId = btn.dataset.bird;
+          uploadedImageBase64 = null;
+          uploadedImageMime = null;
+          document.getElementById("clear-upload-btn").classList.add("hidden");
+          document.getElementById("upload-label-text").textContent = isEn ? "Upload bird/pattern photo" : "鳥や柄の写真をアップロード";
+          renderSelectionGrids();
+          updateRecipeSummary();
+        });
+      });
+
+      // ポーズプルダウン同期
+      const poseSelect = document.getElementById("pose-select");
+      if (poseSelect) {
+        poseSelect.innerHTML = POSE_OPTIONS.map(p => {
+          const label = `${p.icon} ${isEn ? p.nameEn : p.nameJa}`;
+          return `<option value="${p.id}" ${p.id === selectedPoseId ? "selected" : ""}>${label}</option>`;
+        }).join("");
+      }
+    }
+
+    /**
+     * レシピ表示・解説モーダルの最新化
+     */
+    function updateRecipeSummary() {
+      const isEn = currentLang === "en";
+      const d = DINO_MODELS.find(x => x.id === selectedDinoId) || DINO_MODELS[0];
+      const b = BIRD_PRESETS.find(x => x.id === selectedBirdId) || BIRD_PRESETS[0];
+      const p = POSE_OPTIONS.find(x => x.id === selectedPoseId) || POSE_OPTIONS[0];
+
+      const dinoName = isEn ? d.nameEn : d.nameJa;
+      const birdName = uploadedImageBase64
+        ? (isEn ? "Custom Photo" : "アップロード写真")
+        : (isEn ? b.nameEn : b.nameJa);
+      const poseName = isEn ? p.nameEn : p.nameJa;
+
+      document.getElementById("dino-group-badge").textContent = isEn ? d.groupEn : d.groupJa;
+      document.getElementById("recipe-summary").textContent = `${dinoName} × ${birdName}（${poseName}）`;
+      document.getElementById("active-combo-badge").textContent = `${dinoName} × ${birdName}`;
+      document.getElementById("active-pose-badge").textContent = `${p.icon} ${poseName}`;
+
+      // 解説モーダル更新
+      document.getElementById("trivia-dino-title").textContent = `${d.icon} ${dinoName}（${isEn ? d.groupEn : d.groupJa}）`;
+      document.getElementById("trivia-dino-desc").textContent = isEn ? d.triviaEn : d.triviaJa;
+
+      if (uploadedImageBase64) {
+        document.getElementById("trivia-bird-title").textContent = isEn ? "📷 Custom Photo Texture Transfer" : "📷 カスタム写真パターン転写";
+        document.getElementById("trivia-bird-desc").textContent = isEn
+          ? "Colors, markings, and plumage patterns from your uploaded reference image are mapped naturally onto the dinosaur's feathers."
+          : "アップロードされた参照画像の色彩・斑点・グラデーションパターンを、恐竜の羽毛の向きに沿って自然にマッピングしています。";
+      } else {
+        document.getElementById("trivia-bird-title").textContent = `🐦 ${birdName}`;
+        document.getElementById("trivia-bird-desc").textContent = isEn ? b.triviaEn : b.triviaJa;
+      }
+    }
+
+    /**
+     * 日英言語切替
+     */
+    function applyLanguage(lang) {
+      currentLang = lang;
+      const isEn = lang === "en";
+
+      document.getElementById("lang-ja-btn").className = isEn
+        ? "px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition"
+        : "px-2.5 py-1 rounded-lg font-bold bg-sky-600 text-white shadow transition";
+      document.getElementById("lang-en-btn").className = isEn
+        ? "px-2.5 py-1 rounded-lg font-bold bg-sky-600 text-white shadow transition"
+        : "px-2.5 py-1 rounded-lg font-bold text-slate-400 hover:text-white transition";
+
+      document.getElementById("ui-app-title").textContent = isEn ? "Paleo-Feather Dress-Up Lab" : "恐竜羽毛着せ替えラボ";
+      document.getElementById("ui-app-subtitle").textContent = isEn
+        ? "Photorealistic paleoart studio mapping 15 modern bird plumages & custom photos onto 15 prehistoric species"
+        : "獣脚類10種＋鳥盤類・竜脚形類・翼竜5種に現生鳥類15種の羽毛や写真を転写する実写パレオアートスタジオ";
+      document.getElementById("ui-trivia-btn-text").textContent = isEn ? "Paleoart Notes" : "パレオアート解説";
+      document.getElementById("ui-download-text").textContent = isEn ? "Save PNG" : "画像を保存";
+      document.getElementById("ui-placeholder-title").textContent = isEn
+        ? "Select a Dinosaur, Bird & Pose on the Right"
+        : "右パネルで恐竜・鳥類・ポーズを選択しよう";
+      document.getElementById("ui-placeholder-desc").textContent = isEn
+        ? "Combine 15 prehistoric species with 15 modern birds (or your own photo), then click Generate to render a documentary-grade feathered dinosaur."
+        : "15種類の古生物（獣脚類・鳥盤類・竜脚形類・翼竜）と15種類の現生鳥類（または手持ちの写真）を組み合わせて、「✨ この組み合わせで画像を生成する」を押すと実写クオリティの羽毛恐竜を生成します。";
+      document.getElementById("ui-quick-start-text").textContent = isEn
+        ? 'Quick Start: Generate "Velociraptor × White-eye"'
+        : "まずは「ベロキラプトル × メジロ」を生成する";
+      document.getElementById("ui-loading-title").textContent = isEn
+        ? "Rendering BBC-grade photorealistic plumage..."
+        : "BBCドキュメンタリー級の羽毛をレンダリング中...";
+      document.getElementById("loading-detail").textContent = isEn
+        ? "Synthesizing microscopic feather barbs, iridescence & skeletal proportions (approx. 5–10s)"
+        : "微細な羽枝・構造色・骨格プロポーションを合成しています（約5〜10秒）";
+      document.getElementById("ui-floating-trivia").textContent = isEn ? "Scientific Notes" : "この組み合わせの科学的解説";
+      document.getElementById("ui-keep-pose").textContent = isEn
+        ? "Keep current pose & composition while swapping plumage"
+        : "現在の構図・ポーズを維持したまま羽毛だけ着せ替える";
+      document.getElementById("ui-keep-pose-hint").textContent = isEn
+        ? "*Great for comparing bird colors on the same stance"
+        : "※同じ姿勢で鳥の色だけ比較したい時にON";
+      document.getElementById("ui-step1-label").innerHTML = isEn
+        ? `<span>STEP 1</span><span>Choose Dinosaur (15 Species)</span>`
+        : `<span>STEP 1</span><span>恐竜モデルを選択（15種）</span>`;
+      document.getElementById("ui-step2-label").innerHTML = isEn
+        ? `<span>STEP 2</span><span>Modern Bird Plumage (15 Species)</span>`
+        : `<span>STEP 2</span><span>現生鳥類の羽毛デザイン（15種）</span>`;
+      document.getElementById("clear-upload-btn").textContent = isEn ? "✕ Clear Upload" : "✕ アップロード解除";
+      document.getElementById("ui-step3-pose").textContent = isEn ? "STEP 3 Pose / Action (6)" : "STEP 3 ポーズ・行動（6種）";
+      document.getElementById("ui-step3-bg").textContent = isEn ? "Environment (6)" : "背景ロケーション（6種）";
+
+      // 背景ドロップダウン項目の日英切替
+      const bgSelect = document.getElementById("bg-select");
+      const bgLabels = isEn
+        ? {
+            cretaceous_forest: "🌲 Cretaceous Primeval Forest (Sunbeams)",
+            modern_city: "🏙️ Modern City Street Corner (True-to-Life Scale)",
+            misty_mountains: "⛰️ Misty Prehistoric Mountain Valley",
+            snow_tundra: "❄️ Snowy Boreal Conifer Forest",
+            arid_badlands: "🏜️ Arid Red-Sandstone Badlands",
+            museum_studio: "🏛️ Natural History Museum Studio (Clean Backdrop)"
+          }
+        : {
+            cretaceous_forest: "🌲 白亜紀の原生林・木漏れ日",
+            modern_city: "🏙️ 現代都市の街角（実寸スケール対比）",
+            misty_mountains: "⛰️ 霧に煙る太古の渓谷",
+            snow_tundra: "❄️ 雪原・寒冷地の針葉樹林",
+            arid_badlands: "🏜️ 乾燥した赤土の荒野",
+            museum_studio: "🏛️ 博物館のスタジオ撮影（白背景）"
+          };
+      Array.from(bgSelect.options).forEach(opt => {
+        if (bgLabels[opt.value]) opt.textContent = bgLabels[opt.value];
+      });
+
+      document.getElementById("ui-gacha-note").textContent = isEn
+        ? "🎲 Soft-Tissue Gacha: Crests, display plumes & fleshy wattles appear at random probabilities on every render!"
+        : "🎲 軟組織ガチャ：冠羽・飾り羽・肉垂れ・のど袋は生成ごとにランダム確率で出現します！";
+      document.getElementById("ui-recipe-title").textContent = isEn ? "Selected Recipe:" : "選択中のレシピ:";
+      document.getElementById("ui-generate-btn-text").textContent = isEn ? "Generate Feathered Dinosaur" : "この組み合わせで画像を生成する";
+      document.getElementById("ui-modal-header").textContent = isEn ? "Paleoart & Paleontology Notes" : "パレオアート＆古生物学ノート";
+      document.getElementById("ui-close-modal-text").textContent = isEn ? "Close" : "閉じる";
+
+      const customInput = document.getElementById("custom-style-input");
+      customInput.placeholder = isEn
+        ? "Extra details (e.g. flamboyant crest, snow dusted)"
+        : "追加注文（例：冠羽を派手に、雪化粧）";
+
+      if (!uploadedImageBase64) {
+        document.getElementById("upload-label-text").textContent = isEn
+          ? "Upload bird/pattern photo"
+          : "鳥や柄の写真をアップロード";
+      }
+
+      renderSelectionGrids();
+      updateRecipeSummary();
+    }
+
+    /**
+     * 画像生成の実行（選択中のレシピを一括レンダリング）
+     */
+    async function generateDinosaurImage() {
+      if (isGenerating) return;
+      isGenerating = true;
+
+      const loadingEl = document.getElementById("loading-overlay");
+      const genBtn = document.getElementById("generate-btn");
+      loadingEl.classList.remove("hidden");
+      genBtn.disabled = true;
+
+      const dino = DINO_MODELS.find(d => d.id === selectedDinoId) || DINO_MODELS[0];
+      const bird = BIRD_PRESETS.find(b => b.id === selectedBirdId) || BIRD_PRESETS[0];
+      const pose = POSE_OPTIONS.find(p => p.id === selectedPoseId) || POSE_OPTIONS[0];
+      const bgKey = document.getElementById("bg-select").value;
+      const bgPrompt = BG_PROMPTS[bgKey] || BG_PROMPTS.cretaceous_forest;
+      const customNote = document.getElementById("custom-style-input").value.trim();
+      const keepPose = document.getElementById("keep-pose-checkbox").checked && Boolean(lastGeneratedDataUrl);
+
+      // 「💤 丸まって睡眠」選択時、約30%のシークレット確率で「🙃 ヘソ天爆睡ポーズ」が発動！
+      const isBellyUpNap = (pose.id === "sleeping") && (Math.random() < 0.30);
+      const effectivePosePrompt = isBellyUpNap
+        ? "fast asleep completely upside-down on its back in a hilarious, utterly relaxed 'belly-up' (hesoten) sunbathing nap pose, showing its fluffy feathered belly facing the sky, clawed hind legs splayed lazily in the air, and head tilted back in deep peaceful slumber"
+        : pose.promptText;
+
+      try {
+        // 軟組織・飾り羽のランダムガチャ抽選（レア個体演出）
+        const rollCrest = Math.random();
+        const rollWattle = Math.random();
+        const traits = [];
+
+        if (rollCrest < 0.45) {
+          const pickedCrest = CREST_PROMPTS[Math.floor(Math.random() * CREST_PROMPTS.length)];
+          traits.push(pickedCrest);
+        }
+        if (rollWattle < 0.40) {
+          const pickedWattle = WATTLE_PROMPTS[Math.floor(Math.random() * WATTLE_PROMPTS.length)];
+          traits.push(pickedWattle);
+        }
+
+        const softTissueClause = traits.length > 0
+          ? traits.join(", ") + ","
+          : "with sleek naturalistic wild-type plumage (no exaggerated crest or wattle),";
+        const isRareVariant = traits.length === 2;
+        const customClause = customNote ? `Additional styling detail: ${customNote}.` : "";
+
+        // 現代都市モード時はサイズ階級別の専用カメラ構図を強制してスケール破綻（巨大化バイアス）を防止
+        let effectiveBgPrompt = bgPrompt;
+        let scaleClause = "";
+        if (bgKey === "modern_city") {
+          if (dino.sizeClass === "tiny") {
+            effectiveBgPrompt = "in a ground-level macro/telephoto street-side photograph on a Tokyo/modern city sidewalk, right beside the lower rubber tire of a parked car, a bicycle wheel, a concrete curb, and a pedestrian's sneakers in the background";
+            scaleClause = `CRITICAL CAMERA & SCALE RULE: Do NOT show a wide cityscape that makes the dinosaur look huge. Shoot from a ground-level low angle tight on the sidewalk so the dinosaur is clearly SMALLER than a car tire, bicycle wheel, or park bench seat (${dino.scaleHint}).`;
+          } else if (dino.sizeClass === "medium") {
+            effectiveBgPrompt = "in an eye-level street-side wildlife photograph on a modern city sidewalk next to metal pedestrian guardrails, parked bicycles, a café outdoor chair, and street signs";
+            scaleClause = `CRITICAL CAMERA & SCALE RULE: Frame at human waist/eye level alongside a bicycle, guardrail, or café chair so the dinosaur is unmistakably medium-sized—about waist-to-chest height (${dino.scaleHint}).`;
+          } else {
+            effectiveBgPrompt = "in a wide-angle low-angle street photograph on a modern downtown avenue with parked cars, city transit buses, traffic lights, and multi-story buildings providing towering scale";
+            scaleClause = `CRITICAL CAMERA & SCALE RULE: Shoot from a wide-angle street-level perspective showing the colossal dinosaur towering above parked sedans and buses (${dino.scaleHint}).`;
+          }
+        }
+
+        const parts = [];
+
+        if (keepPose && !uploadedImageBase64) {
+          // 既存画像のポーズ・背景を維持して羽毛カラーだけ着せ替え
+          const base64Only = lastGeneratedDataUrl.split(",")[1];
+          parts.push({
+            text: `Edit this dinosaur photograph: keep the exact same dinosaur species (${dino.nameEn}), exact same pose, camera angle, and background environment, but completely re-color and re-pattern all of its feathers and plumage to feature ${bird.promptDesc}, ${softTissueClause} ultra-realistic BBC Planet Earth wildlife photography, sharp feather barb detail, natural lighting. ${customClause}`
+          });
+          parts.push({
+            inlineData: {
+              mimeType: "image/png",
+              data: base64Only
+            }
+          });
+        } else if (uploadedImageBase64) {
+          // アップロード画像の柄・色を恐竜の羽毛へ転写
+          parts.push({
+            text: `Create a photorealistic BBC Planet Earth wildlife photograph of ${dino.promptBody}, ${effectivePosePrompt}, ${effectiveBgPrompt}. ${scaleClause} Transfer the exact color palette, plumage markings, and visual pattern from the attached reference image naturally onto the dinosaur's feathers and body, ${softTissueClause} natural sunlight, crisp focus on individual feather barbs, 8k nature documentary still. ${customClause}`
+          });
+          parts.push({
+            inlineData: {
+              mimeType: uploadedImageMime || "image/png",
+              data: uploadedImageBase64
+            }
+          });
+        } else {
+          // 通常のテキスト・トゥ・イメージ生成
+          parts.push({
+            text: `Photorealistic BBC Planet Earth wildlife photograph of ${dino.promptBody}, ${effectivePosePrompt}, ${effectiveBgPrompt}. ${scaleClause} Crucial anatomical accuracy: depict an unmistakable heavy-bodied non-avian dinosaur—NOT a modern bird. Keep forelimbs short, compact, and dinosaurian with exposed clawed fingers (never oversized bird wings, and strictly two forelimbs and two hind legs only). Retain a thick reptilian tail and dinosaurian head proportions, while coloring its feathers and plumage with ${bird.promptDesc}, ${softTissueClause} natural cinematic lighting, sharp focus on individual feather barbs, shallow depth of field, authentic paleoart reconstruction. ${customClause}`
+          });
+        }
+
+        const payload = {
+          contents: [{ role: "user", parts }],
+          generationConfig: {
+            responseModalities: ["IMAGE"],
+            imageConfig: { aspectRatio: "4:3" }
+          }
+        };
+
+        const response = await fetchWithBackoff(MODEL_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payload)
+        });
+
+        const result = await response.json();
+        const imgPart = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+
+        if (!imgPart || !imgPart.inlineData?.data) {
+          throw new Error("No image returned from API");
+        }
+
+        const mime = imgPart.inlineData.mimeType || "image/png";
+        lastGeneratedDataUrl = `data:${mime};base64,${imgPart.inlineData.data}`;
+
+        const imgEl = document.getElementById("result-image");
+        imgEl.src = lastGeneratedDataUrl;
+        imgEl.classList.remove("hidden");
+        document.getElementById("placeholder-box").classList.add("hidden");
+        document.getElementById("download-btn").disabled = false;
+
+        if (isBellyUpNap) {
+          showToast(currentLang === "en" ? "🙃 SECRET RARE! Belly-up nap pose triggered!" : "🙃 シークレット出現！無防備すぎる「ヘソ天爆睡モード」が発動しました！");
+        } else if (isRareVariant) {
+          showToast(currentLang === "en" ? "🌟 RARE DISPLAY VARIANT! Crest + Wattle appeared!" : "🌟 レア個体出現！豪華な冠羽＆肉垂れフル装備です！");
+        } else if (traits.length === 1) {
+          showToast(currentLang === "en" ? "✨ Soft-tissue trait appeared!" : "✨ 軟組織パーツ（冠羽または肉垂れ）が出現しました！");
+        } else {
+          showToast(currentLang === "en" ? "Rendered wild-type plumage!" : "✨ 野生型（シンプル羽毛）個体をレンダリングしました！");
+        }
+      } catch (err) {
+        console.error(err);
+        showToast(currentLang === "en" ? "Generation failed. Please try again." : "生成中にエラーが発生しました。もう一度お試しください。");
+      } finally {
+        isGenerating = false;
+        loadingEl.classList.add("hidden");
+        genBtn.disabled = false;
+      }
+    }
+
+    // イベントバインド
+    document.getElementById("lang-ja-btn").addEventListener("click", () => applyLanguage("ja"));
+    document.getElementById("lang-en-btn").addEventListener("click", () => applyLanguage("en"));
+    document.getElementById("pose-select").addEventListener("change", e => {
+      selectedPoseId = e.target.value;
+      updateRecipeSummary();
+    });
+    document.getElementById("generate-btn").addEventListener("click", generateDinosaurImage);
+    document.getElementById("quick-start-btn").addEventListener("click", generateDinosaurImage);
+
+    // 画像アップロード処理
+    document.getElementById("image-upload-input").addEventListener("change", e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        const dataUrl = ev.target.result;
+        uploadedImageMime = file.type || "image/png";
+        uploadedImageBase64 = dataUrl.split(",")[1];
+        document.getElementById("upload-label-text").textContent = file.name;
+        document.getElementById("clear-upload-btn").classList.remove("hidden");
+        renderSelectionGrids();
+        updateRecipeSummary();
+        showToast(currentLang === "en" ? "Photo loaded! Click Generate." : "📷 写真を読み込みました！生成ボタンを押してください");
       };
-      state.bird = 'custom';
-      renderUI();
-      generateDinosaurImage();
+      reader.readAsDataURL(file);
+    });
+
+    document.getElementById("clear-upload-btn").addEventListener("click", () => {
+      uploadedImageBase64 = null;
+      uploadedImageMime = null;
+      document.getElementById("image-upload-input").value = "";
+      document.getElementById("clear-upload-btn").classList.add("hidden");
+      document.getElementById("upload-label-text").textContent = currentLang === "en" ? "Upload bird/pattern photo" : "鳥や柄の写真をアップロード";
+      renderSelectionGrids();
+      updateRecipeSummary();
+    });
+
+    // 画像保存
+    document.getElementById("download-btn").addEventListener("click", () => {
+      if (!lastGeneratedDataUrl) return;
+      const a = document.createElement("a");
+      a.href = lastGeneratedDataUrl;
+      a.download = `dino_${selectedDinoId}_${uploadedImageBase64 ? "custom" : selectedBirdId}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    });
+
+    // モーダル制御
+    const triviaModal = document.getElementById("trivia-modal");
+    document.getElementById("open-trivia-btn").addEventListener("click", () => triviaModal.classList.remove("hidden"));
+    document.getElementById("floating-trivia-btn").addEventListener("click", () => triviaModal.classList.remove("hidden"));
+    document.getElementById("close-trivia-btn").addEventListener("click", () => triviaModal.classList.add("hidden"));
+    document.getElementById("close-trivia-footer-btn").addEventListener("click", () => triviaModal.classList.add("hidden"));
+    triviaModal.addEventListener("click", e => {
+      if (e.target === triviaModal) triviaModal.classList.add("hidden");
+    });
+
+    // 初期化
+    window.onload = () => {
+      renderSelectionGrids();
+      updateRecipeSummary();
     };
-    img.src = ev.target.result;
-  };
-  reader.readAsDataURL(file);
-}
-
-function randomizeAll() {
-  state.dino = DINO_MODELS[Math.floor(Math.random() * DINO_MODELS.length)].id;
-  state.bird = BIRD_PRESETS[Math.floor(Math.random() * BIRD_PRESETS.length)].id;
-  state.pose = POSES[Math.floor(Math.random() * POSES.length)].id;
-  state.bg   = BACKGROUNDS[Math.floor(Math.random() * BACKGROUNDS.length)].id;
-  state.customPalette = null;
-  renderUI();
-  generateDinosaurImage();
-}
-
-function renderUI() {
-  const ja = state.lang === 'ja';
-  document.getElementById('ui-title').textContent = ja
-    ? '🦖 恐竜羽毛着せ替えラボ — Paleo-Feather Dress-Up Lab'
-    : '🦖 Paleo-Feather Dress-Up Lab — Avian Plumage Studio';
-  document.getElementById('ui-subtitle').textContent = ja
-    ? '15種の古生物 × 15種の現生鳥類 × 6ポーズ × 6背景 ＝ 8,100通り＋軟組織ガチャ＆シークレット演出'
-    : '15 Prehistoric Species × 15 Modern Birds × 6 Poses × 6 Locations = 8,100+ Combinations';
-  document.getElementById('btn-science').textContent = ja ? '🔬 古生物学・解剖学解説' : '🔬 Paleontology & Anatomy';
-  document.getElementById('btn-random').textContent = ja ? '🎲 フルランダムコーデ' : '🎲 Randomize All';
-  document.getElementById('lbl-step1').textContent = ja ? '1. 古生物モデル（全15種）' : '1. Prehistoric Species (15)';
-  document.getElementById('lbl-step2').textContent = ja ? '2. 現生鳥類羽毛プリセット（全15種）' : '2. Modern Avian Plumage (15)';
-  document.getElementById('lbl-upload').textContent = ja ? '📸 手持ちの鳥・ペット画像から羽色を抽出：' : '📸 Extract plumage from your bird/pet photo:';
-  document.getElementById('lbl-step3').textContent = ja ? '3. ポーズ（6種）' : '3. Pose (6)';
-  document.getElementById('lbl-step4').textContent = ja ? '4. 背景ロケーション（6種）' : '4. Environment (6)';
-  document.getElementById('btn-generate').textContent = ja ? '✨ パレオアート再生成（軟組織ガチャ抽選）' : '✨ Regenerate Paleoart (Roll Soft-Tissue)';
-  document.getElementById('lbl-size').textContent = ja ? '実寸スケール' : 'Real-World Scale';
-  document.getElementById('lbl-clade').textContent = ja ? '分類群' : 'Clade';
-  document.getElementById('lbl-patterns').textContent = ja ? '総組み合わせ数' : 'Total Combinations';
-
-  document.getElementById('dinoGrid').innerHTML = DINO_MODELS.map(d =>
-    `<button class="choice-btn ${state.dino === d.id ? 'active' : ''}" onclick="state.dino='${d.id}';renderUI();generateDinosaurImage();">${ja ? d.ja : d.en}</button>`
-  ).join('');
-
-  document.getElementById('birdGrid').innerHTML = BIRD_PRESETS.map(b =>
-    `<button class="choice-btn ${state.bird === b.id ? 'active' : ''}" onclick="state.bird='${b.id}';state.customPalette=null;renderUI();generateDinosaurImage();">${ja ? b.ja : b.en}</button>`
-  ).join('');
-
-  document.getElementById('poseSelect').innerHTML = POSES.map(p =>
-    `<option value="${p.id}" ${state.pose === p.id ? 'selected' : ''}>${ja ? p.ja : p.en}</option>`
-  ).join('');
-
-  document.getElementById('bgSelect').innerHTML = BACKGROUNDS.map(bg =>
-    `<option value="${bg.id}" ${state.bg === bg.id ? 'selected' : ''}>${ja ? bg.ja : bg.en}</option>`
-  ).join('');
-}
-
-function showToast(msg) {
-  const el = document.getElementById('toastBanner');
-  el.textContent = msg;
-  el.classList.add('show');
-  clearTimeout(window._toastTimer);
-  window._toastTimer = setTimeout(() => el.classList.remove('show'), 3600);
-}
-
-function generateDinosaurImage(reroll = true) {
-  if (reroll) {
-    state.gacha = rollSoftTissue();
-    state.isBellyUp = (state.pose === 'sleeping' && Math.random() < 0.30);
-    if (state.isBellyUp) {
-      showToast(state.lang === 'ja'
-        ? '🙃 シークレット発動！無防備な「ヘソ天爆睡モード」が出ました！'
-        : '🙃 SECRET UNLOCKED! Ultra-relaxed Belly-Up Sleeping Mode!');
-    }
-  }
-
-  const d = DINO_MODELS.find(x => x.id === state.dino) || DINO_MODELS[0];
-  const b = state.customPalette || BIRD_PRESETS.find(x => x.id === state.bird) || BIRD_PRESETS[0];
-  const ja = state.lang === 'ja';
-
-  document.getElementById('hud-combo').textContent = `${ja ? d.ja : d.en} × ${ja ? b.ja : b.en}`;
-  document.getElementById('hud-gacha').textContent = ja ? state.gacha.ja : state.gacha.en;
-  document.getElementById('val-size').textContent = d.size;
-  document.getElementById('val-clade').textContent = d.clade;
-  document.getElementById('anatomy-desc').innerHTML =
-    `<strong>【${ja ? d.ja : d.en} × ${ja ? b.ja : b.en}】</strong><br>${ja ? d.jaDesc : d.enDesc}`;
-
-  drawPaleoart(d, b);
-}
-
-function drawBackground(ctx, W, H, bgId, scaleTier) {
-  const g = ctx.createLinearGradient(0, 0, 0, H);
-  if (bgId === 'cretaceous_forest') {
-    g.addColorStop(0, '#0c2d27'); g.addColorStop(0.65, '#134e4a'); g.addColorStop(1, '#1c1917');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // Volumetric sunbeams & ferns
-    ctx.fillStyle = 'rgba(254, 240, 138, 0.06)';
-    ctx.beginPath(); ctx.moveTo(120, 0); ctx.lineTo(340, 0); ctx.lineTo(520, H); ctx.lineTo(40, H); ctx.fill();
-    for (let i = 0; i < 9; i++) {
-      ctx.fillStyle = i % 2 === 0 ? 'rgba(6, 78, 59, 0.55)' : 'rgba(4, 47, 46, 0.7)';
-      ctx.fillRect(40 + i * 95, 30, 18 + (i%3)*8, H - 100);
-    }
-  } else if (bgId === 'gobi_dunes') {
-    g.addColorStop(0, '#1e3a8a'); g.addColorStop(0.55, '#d97706'); g.addColorStop(1, '#7c2d12');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = '#b45309';
-    ctx.beginPath(); ctx.moveTo(0, H*0.72); ctx.quadraticCurveTo(W*0.35, H*0.58, W*0.7, H*0.72); ctx.lineTo(W, H*0.66); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.fill();
-  } else if (bgId === 'polar_aurora') {
-    g.addColorStop(0, '#020617'); g.addColorStop(0.6, '#0f172a'); g.addColorStop(1, '#cbd5e1');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const aur = ctx.createLinearGradient(0, 40, W, 220);
-    aur.addColorStop(0, 'rgba(16, 185, 129, 0.0)');
-    aur.addColorStop(0.4, 'rgba(52, 211, 153, 0.35)');
-    aur.addColorStop(0.7, 'rgba(56, 189, 248, 0.28)');
-    aur.addColorStop(1, 'rgba(168, 85, 247, 0.0)');
-    ctx.fillStyle = aur;
-    ctx.beginPath(); ctx.moveTo(0, 130); ctx.bezierCurveTo(260, 40, 540, 210, W, 90); ctx.lineTo(W, 230); ctx.bezierCurveTo(540, 310, 260, 150, 0, 240); ctx.fill();
-  } else if (bgId === 'tropical_lagoon') {
-    g.addColorStop(0, '#0369a1'); g.addColorStop(0.58, '#38bdf8'); g.addColorStop(0.62, '#0d9488'); g.addColorStop(1, '#fde68a');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-  } else if (bgId === 'tokyo_street') {
-    g.addColorStop(0, '#1e293b'); g.addColorStop(0.68, '#334155'); g.addColorStop(1, '#0f172a');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    // City buildings & real-scale reference car/human silhouette
-    ctx.fillStyle = '#0f172a';
-    for (let i = 0; i < 8; i++) {
-      ctx.fillRect(20 + i * 105, 50 + (i%3)*45, 85, H - 130);
-    }
-    // Scale reference: compact car / human (1.7m) on right
-    const refScale = scaleTier === 'tiny' ? 1.5 : (scaleTier === 'small' ? 1.05 : (scaleTier === 'medium' ? 0.72 : 0.38));
-    ctx.save();
-    ctx.translate(W - 145, H - 82);
-    ctx.scale(refScale, refScale);
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.45)';
-    // Car silhouette
-    ctx.fillRect(-70, -48, 120, 34);
-    ctx.fillRect(-45, -74, 72, 28);
-    ctx.beginPath(); ctx.arc(-42, -12, 14, 0, Math.PI*2); ctx.arc(24, -12, 14, 0, Math.PI*2); ctx.fill();
-    // Human silhouette (1.7m)
-    ctx.beginPath(); ctx.arc(76, -86, 8, 0, Math.PI*2); ctx.fill();
-    ctx.fillRect(68, -76, 16, 42);
-    ctx.fillRect(69, -34, 6, 34);
-    ctx.fillRect(77, -34, 6, 34);
-    ctx.restore();
-  } else {
-    g.addColorStop(0, '#111827'); g.addColorStop(1, '#030712');
-    ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-    const spot = ctx.createRadialGradient(W*0.48, H*0.48, 30, W*0.48, H*0.48, 360);
-    spot.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
-    spot.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = spot; ctx.fillRect(0, 0, W, H);
-  }
-
-  // Ground plane
-  ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
-  ctx.fillRect(0, H - 82, W, 82);
-}
-
-function drawPaleoart(d, b) {
-  const canvas = document.getElementById('studioCanvas');
-  const ctx = canvas.getContext('2d');
-  const W = canvas.width, H = canvas.height;
-  ctx.clearRect(0, 0, W, H);
-
-  drawBackground(ctx, W, H, state.bg, d.scaleTier);
-
-  // Camera framing based on scaleTier & pose
-  let camScale = d.scaleTier === 'tiny' ? 0.86 : (d.scaleTier === 'small' ? 0.96 : (d.scaleTier === 'medium' ? 1.04 : 1.15));
-  if (state.bg === 'tokyo_street') {
-    camScale = d.scaleTier === 'tiny' ? 0.52 : (d.scaleTier === 'small' ? 0.72 : (d.scaleTier === 'medium' ? 0.92 : 1.24));
-  }
-
-  ctx.save();
-  ctx.translate(W * 0.46, H - 82);
-  ctx.scale(camScale, camScale);
-
-  // Ground shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.45)';
-  ctx.beginPath();
-  ctx.ellipse(0, 0, 155 * d.bodyLen, 16, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Pose transformations
-  let bodyY = -128;
-  let bodyAngle = -0.06;
-  let neckAngle = 0;
-  let wingSpread = 0.25;
-  let legStride = 0;
-
-  if (state.pose === 'courtship') {
-    bodyAngle = -0.22;
-    neckAngle = -0.25;
-    wingSpread = 1.15;
-  } else if (state.pose === 'sprinting') {
-    bodyY = -118;
-    bodyAngle = 0.14;
-    neckAngle = 0.28;
-    legStride = 0.55;
-    wingSpread = 0.55;
-  } else if (state.pose === 'leaping') {
-    bodyY = -185;
-    bodyAngle = -0.28;
-    wingSpread = 1.05;
-    legStride = 0.45;
-  } else if (state.pose === 'preening') {
-    bodyY = -122;
-    neckAngle = -1.25;
-    wingSpread = 0.65;
-  } else if (state.pose === 'sleeping') {
-    bodyY = -42;
-    bodyAngle = state.isBellyUp ? Math.PI : 0.04;
-  }
-
-  ctx.translate(0, bodyY);
-  ctx.rotate(bodyAngle);
-
-  const bLen = 84 * d.bodyLen;
-  const tLen = 195 * d.tailLen;
-
-  // 1. Tail (long bony dinosaur tail with avian plumage & fan)
-  ctx.save();
-  ctx.translate(-bLen * 0.65, -8);
-  ctx.beginPath();
-  ctx.moveTo(0, -24);
-  ctx.quadraticCurveTo(-tLen * 0.5, -30, -tLen, -8);
-  ctx.quadraticCurveTo(-tLen * 0.5, 16, 0, 26);
-  ctx.closePath();
-  ctx.fillStyle = b.primary;
-  ctx.fill();
-
-  // Tail feather fringes & terminal fan
-  const fanCount = b.crestStyle === 'peacock' ? 9 : 6;
-  for (let i = 0; i < fanCount; i++) {
-    const ang = -0.45 + (i / (fanCount - 1)) * 0.9;
-    ctx.save();
-    ctx.translate(-tLen + 10, -8);
-    ctx.rotate(ang);
-    ctx.fillStyle = i % 2 === 0 ? b.secondary : b.accent;
-    ctx.beginPath();
-    ctx.ellipse(-34, 0, 42, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    if (b.crestStyle === 'peacock') {
-      ctx.fillStyle = '#0284c7';
-      ctx.beginPath(); ctx.arc(-54, 0, 6, 0, Math.PI*2); ctx.fill();
-      ctx.fillStyle = '#facc15';
-      ctx.beginPath(); ctx.arc(-54, 0, 3, 0, Math.PI*2); ctx.fill();
-    }
-    ctx.restore();
-  }
-  ctx.restore();
-
-  // 2. Hindlimbs (digitigrade theropod/ornithopod legs)
-  if (state.pose !== 'sleeping') {
-    const drawLeg = (offsetX, stride) => {
-      ctx.save();
-      ctx.translate(offsetX, 22);
-      ctx.rotate(stride);
-      ctx.strokeStyle = b.primary;
-      ctx.lineWidth = 22;
-      ctx.lineCap = 'round';
-      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-18, 48); ctx.stroke();
-      ctx.strokeStyle = '#334155';
-      ctx.lineWidth = 10;
-      ctx.beginPath(); ctx.moveTo(-18, 48); ctx.lineTo(6, 98); ctx.lineTo(26, 104); ctx.stroke();
-      ctx.restore();
-    };
-    drawLeg(-14, -legStride);
-    drawLeg(14, legStride);
-  } else if (state.isBellyUp) {
-    // Belly-up cute kicked-up legs!
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 9;
-    ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(-15, 28); ctx.lineTo(-28, 72); ctx.lineTo(-12, 82); ctx.stroke();
-    ctx.beginPath(); ctx.moveTo(15, 28); ctx.lineTo(28, 72); ctx.lineTo(42, 82); ctx.stroke();
-  }
-
-  // 3. Torso with dense layered plumage & countershaded belly
-  ctx.beginPath();
-  ctx.ellipse(0, 0, bLen, 44, 0, 0, Math.PI * 2);
-  ctx.fillStyle = b.primary;
-  ctx.fill();
-
-  // Iridescent sheen overlay
-  if (b.iridescent) {
-    const ir = ctx.createLinearGradient(-bLen, -40, bLen, 40);
-    ir.addColorStop(0, 'rgba(56, 189, 248, 0.25)');
-    ir.addColorStop(0.5, 'rgba(168, 85, 247, 0.22)');
-    ir.addColorStop(1, 'rgba(52, 211, 153, 0.25)');
-    ctx.fillStyle = ir;
-    ctx.fill();
-  }
-
-  // Belly plumage
-  ctx.beginPath();
-  ctx.ellipse(6, 16, bLen * 0.85, 24, 0, 0, Math.PI);
-  ctx.fillStyle = b.belly;
-  ctx.fill();
-
-  // Fluffy dorsal feather texture strokes
-  ctx.strokeStyle = b.secondary;
-  ctx.lineWidth = 3;
-  for (let i = 0; i < 24; i++) {
-    const fx = -bLen * 0.75 + (i / 24) * (bLen * 1.45);
-    const fy = -34 - Math.sin((i / 24) * Math.PI) * 10;
-    ctx.beginPath();
-    ctx.moveTo(fx, fy);
-    ctx.lineTo(fx - 12, fy - (b.crestStyle === 'fluffy' ? 14 : 8));
-    ctx.stroke();
-  }
-
-  // 4. Neck & Head
-  ctx.save();
-  ctx.translate(bLen * 0.72, -16);
-  ctx.rotate(neckAngle);
-
-  const nLen = 58 * d.neckLen;
-  ctx.beginPath();
-  ctx.moveTo(-10, -16);
-  ctx.quadraticCurveTo(nLen * 0.4, -nLen * 0.65, nLen, -nLen * 0.72);
-  ctx.lineTo(nLen + 20, -nLen * 0.45);
-  ctx.quadraticCurveTo(nLen * 0.45, -10, 6, 20);
-  ctx.closePath();
-  ctx.fillStyle = b.primary;
-  ctx.fill();
-
-  // Soft-tissue Gacha: Throat Wattle or Inflatable Air Sac
-  if (state.gacha.id === 'wattle') {
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath();
-    ctx.ellipse(nLen + 8, -nLen * 0.28, 12, 22, 0.15, 0, Math.PI * 2);
-    ctx.fill();
-  } else if (state.gacha.id === 'airsac') {
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath();
-    ctx.arc(nLen * 0.75, -nLen * 0.18, 28, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Head sculpture tailored to dinosaur clade
-  ctx.save();
-  ctx.translate(nLen + 14, -nLen * 0.62);
-  ctx.fillStyle = b.primary;
-
-  if (d.headType === 'tyrannosaur') {
-    ctx.beginPath(); ctx.ellipse(22, 0, 44, 24, 0.04, 0, Math.PI * 2); ctx.fill();
-  } else if (d.headType === 'pteranodon') {
-    // Long beak + backward cranial crest
-    ctx.beginPath();
-    ctx.moveTo(-55, -26);
-    ctx.lineTo(78, 4);
-    ctx.lineTo(0, 14);
-    ctx.closePath();
-    ctx.fill();
-  } else if (d.headType === 'ceratopsian') {
-    // Neck frill + parrot beak
-    ctx.beginPath(); ctx.ellipse(-12, -12, 24, 30, -0.35, 0, Math.PI * 2); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(16, 2, 28, 18, 0.1, 0, Math.PI * 2); ctx.fill();
-  } else {
-    ctx.beginPath(); ctx.ellipse(18, 0, 34, 16, 0.05, 0, Math.PI * 2); ctx.fill();
-  }
-
-  // Eye & White-eye ring
-  if (b.eyeRing) {
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(14, -4, 7.5, 0, Math.PI * 2); ctx.fill();
-  }
-  ctx.fillStyle = '#fbbf24';
-  ctx.beginPath(); ctx.arc(14, -4, 5, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#090d16';
-  ctx.beginPath(); ctx.arc(15, -4, 2.5, 0, Math.PI * 2); ctx.fill();
-
-  // Closed sleeping eye arc
-  if (state.pose === 'sleeping') {
-    ctx.fillStyle = b.primary;
-    ctx.beginPath(); ctx.arc(14, -4, 6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.arc(14, -4, 4, 0, Math.PI); ctx.stroke();
-  }
-
-  // Head Crest (from Bird preset or Gacha)
-  if (b.crestStyle === 'crown_red') {
-    ctx.fillStyle = '#dc2626';
-    ctx.beginPath(); ctx.ellipse(6, -15, 13, 6, 0, 0, Math.PI*2); ctx.fill();
-  } else if (b.crestStyle === 'spiky' || b.crestStyle === 'plume' || state.gacha.id === 'crown') {
-    for (let k = 0; k < 6; k++) {
-      ctx.strokeStyle = b.accent;
-      ctx.lineWidth = 3.2;
-      ctx.beginPath();
-      ctx.moveTo(2 - k * 3, -12);
-      ctx.lineTo(-24 - k * 6, -38 + k * 4);
-      ctx.stroke();
-    }
-  }
-  ctx.restore();
-  ctx.restore();
-
-  // 5. Forelimbs with Pennaceous Wing Fan + 3 Exposed Dinosaur Claws!
-  ctx.save();
-  ctx.translate(bLen * 0.42, 6);
-  ctx.rotate(-wingSpread * 0.45);
-  const aLen = 58 * d.armLen;
-
-  // Wing feathers
-  ctx.fillStyle = b.secondary;
-  ctx.beginPath();
-  ctx.ellipse(-6, aLen * 0.45, aLen * 0.85, 22 + wingSpread * 18, 0.35, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.strokeStyle = b.accent;
-  ctx.lineWidth = 2.2;
-  for (let f = -4; f <= 4; f++) {
-    ctx.beginPath();
-    ctx.moveTo(0, 4);
-    ctx.lineTo(-10 + f * 8, aLen * 0.85);
-    ctx.stroke();
-  }
-
-  // 3 Exposed non-avian theropod claws peeking past the wing!
-  ctx.strokeStyle = '#e2e8f0';
-  ctx.lineWidth = 3;
-  for (let c = 0; c < 3; c++) {
-    ctx.beginPath();
-    ctx.moveTo(aLen * 0.55, aLen * 0.35 + c * 6);
-    ctx.quadraticCurveTo(aLen * 0.78, aLen * 0.32 + c * 6, aLen * 0.86, aLen * 0.48 + c * 6);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  ctx.restore();
-}
-
-renderUI();
-generateDinosaurImage();
-</script>
+  </script>
 </body>
 </html>
