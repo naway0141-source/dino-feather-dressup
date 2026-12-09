@@ -250,6 +250,17 @@
         <span id="ui-gacha-note">🎲 軟組織ガチャ：冠羽・飾り羽・肉垂れ・のど袋は生成ごとにランダム確率で出現します！</span>
       </div>
 
+      <!-- APIキー設定（利用者本人のキーをブラウザ内にのみ保存） -->
+      <div id="api-key-box" class="px-2.5 py-2 rounded-lg bg-slate-950/60 border border-slate-700/60 flex flex-col gap-1.5">
+        <label for="api-key-input" class="text-[11px] font-bold text-slate-300">🔑 Gemini APIキー <span class="font-normal text-slate-400">（画像生成に必要。キーはこのブラウザ内にのみ保存されます / Your key is stored only in this browser）</span></label>
+        <div class="flex gap-1.5">
+          <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" class="flex-1 min-w-0 px-2 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-[12px] text-slate-100 placeholder:text-slate-500">
+          <button id="api-key-save-btn" class="px-3 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-100 text-[12px] font-bold">保存</button>
+        </div>
+        <div id="api-key-status" class="text-[10px] text-slate-400"></div>
+        <p class="text-[10px] text-slate-500 leading-snug">キーは Google AI Studio（aistudio.google.com）で取得できます。このページの公開コードにはキーは含まれません。</p>
+      </div>
+
       <!-- レシピ確認＆一括生成ボタン -->
       <div class="pt-1 border-t border-slate-800 flex flex-col gap-2">
         <div class="flex items-center justify-between text-[11px] bg-slate-950/90 px-3 py-1.5 rounded-lg border border-slate-800">
@@ -726,8 +737,22 @@
     let lastGeneratedDataUrl = null;
     let isGenerating = false;
 
-    const apiKey = ""; // Canvasランタイム自動注入
-    const MODEL_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${apiKey}`;
+    // APIキー: 公開ページではCanvasランタイムの自動注入が効かないため、
+    // 利用者本人のGemini APIキーをブラウザ内（localStorage）にのみ保存して使う。
+    const API_KEY_STORAGE = "gemini_api_key";
+    function getApiKey() {
+      try { return localStorage.getItem(API_KEY_STORAGE) || ""; } catch (e) { return ""; }
+    }
+    function modelUrl() {
+      return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${encodeURIComponent(getApiKey())}`;
+    }
+    function refreshApiKeyStatus() {
+      const el = document.getElementById("api-key-status");
+      if (!el) return;
+      el.textContent = getApiKey()
+        ? "✅ 設定済み（このブラウザに保存されています）"
+        : "⚠️ 未設定：キーを入力して「保存」を押してください";
+    }
 
     /**
      * 指数バックオフ付きフェッチヘルパー
@@ -957,6 +982,16 @@
      */
     async function generateDinosaurImage() {
       if (isGenerating) return;
+      if (!getApiKey()) {
+        showToast(currentLang === "en"
+          ? "Please set your Gemini API key first (above the generate button)."
+          : "先にGemini APIキーを設定してください（生成ボタンの上）");
+        const keyBox = document.getElementById("api-key-box");
+        if (keyBox) keyBox.scrollIntoView({ behavior: "smooth", block: "center" });
+        const keyInput = document.getElementById("api-key-input");
+        if (keyInput) keyInput.focus();
+        return;
+      }
       isGenerating = true;
 
       const loadingEl = document.getElementById("loading-overlay");
@@ -1055,7 +1090,7 @@
           }
         };
 
-        const response = await fetchWithBackoff(MODEL_URL, {
+        const response = await fetchWithBackoff(modelUrl(), {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(payload)
@@ -1102,6 +1137,20 @@
     document.getElementById("pose-select").addEventListener("change", e => {
       selectedPoseId = e.target.value;
       updateRecipeSummary();
+    });
+    const apiKeyInput = document.getElementById("api-key-input");
+    if (apiKeyInput) apiKeyInput.value = getApiKey();
+    refreshApiKeyStatus();
+    document.getElementById("api-key-save-btn").addEventListener("click", () => {
+      const v = apiKeyInput ? apiKeyInput.value.trim() : "";
+      try {
+        if (v) localStorage.setItem(API_KEY_STORAGE, v);
+        else localStorage.removeItem(API_KEY_STORAGE);
+      } catch (e) {}
+      refreshApiKeyStatus();
+      showToast(v
+        ? (currentLang === "en" ? "API key saved." : "APIキーを保存しました")
+        : (currentLang === "en" ? "API key cleared." : "APIキーを消去しました"));
     });
     document.getElementById("generate-btn").addEventListener("click", generateDinosaurImage);
     document.getElementById("quick-start-btn").addEventListener("click", generateDinosaurImage);
