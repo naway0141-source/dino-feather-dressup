@@ -253,27 +253,27 @@
       <!-- APIキー設定（利用者本人のキーをブラウザ内にのみ保存） -->
       <div id="api-key-box" class="px-2.5 py-2 rounded-lg bg-slate-950/60 border border-slate-700/60 flex flex-col gap-1.5">
         <div class="flex items-center gap-2">
-          <span class="text-[11px] font-bold text-slate-300">生成モード:</span>
+          <span id="ui-mode-label" class="text-[11px] font-bold text-slate-300">生成モード:</span>
           <select id="provider-select" class="flex-1 min-w-0 px-2 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-[12px] text-slate-100">
             <option value="free">無料（キー不要・Pollinations）</option>
             <option value="gemini">Gemini（自分のキー・高画質／写真転写対応）</option>
           </select>
         </div>
-        <label for="api-key-input" class="text-[11px] font-bold text-slate-300">🔑 Gemini APIキー <span class="font-normal text-slate-400">（Geminiモードのときだけ必要。キーはこのブラウザ内にのみ保存されます / Your key is stored only in this browser）</span></label>
+        <label id="ui-apikey-label" for="api-key-input" class="text-[11px] font-bold text-slate-300">🔑 Gemini APIキー <span class="font-normal text-slate-400">（Geminiモードのときだけ必要。キーはこのブラウザ内にのみ保存されます）</span></label>
         <div class="flex gap-1.5">
           <input id="api-key-input" type="password" placeholder="AIza..." autocomplete="off" class="flex-1 min-w-0 px-2 py-1.5 rounded-md bg-slate-900 border border-slate-700 text-[12px] text-slate-100 placeholder:text-slate-500">
           <button id="api-key-save-btn" class="px-3 py-1.5 rounded-md bg-slate-700 hover:bg-slate-600 text-slate-100 text-[12px] font-bold">保存</button>
         </div>
         <div id="api-key-status" class="text-[10px] text-slate-400"></div>
-        <div class="text-[10px] text-slate-400">🔗 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-sky-300">キーを新規取得する（Google AI Studio）</a> — AI Studioで発行したキーが確実です。エラー429（quota）が出る場合は、そのプロジェクトで課金設定が必要です。</div>
+        <div id="ui-apikey-link-line" class="text-[10px] text-slate-400">🔗 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-sky-300">キーを新規取得する（Google AI Studio）</a> — AI Studioで発行したキーが確実です。エラー429（quota）が出る場合は、そのプロジェクトで課金設定が必要です。</div>
         <details class="text-[10px] text-slate-400">
-          <summary class="cursor-pointer font-bold text-slate-300">ℹ️ 生成モードの詳しい説明</summary>
+          <summary id="ui-mode-help-summary" class="cursor-pointer font-bold text-slate-300">ℹ️ 生成モードの詳しい説明</summary>
           <div class="mt-1 flex flex-col gap-1.5 leading-relaxed">
-            <p><b class="text-slate-200">無料モード（Pollinations）</b>：APIキーも登録も不要で、誰でもそのまま生成できます。海外の無料画像生成サービス（FLUXモデル）を使うため、画の雰囲気はGeminiモードとは異なります。混雑していると生成に時間がかかったり、蹴られてエラーになることがあります。その場合は少し時間をおいて再試行してください。テキストからの生成のみ対応で、写真転写・ポーズ維持は使えません。</p>
-            <p><b class="text-slate-200">Geminiモード（Google API）</b>：Google AI Studioで発行した、あなた自身のAPIキーを使います。実写に近い高画質で、写真転写・ポーズ維持も使える本命モードです。ただし画像生成モデルは無料枠では使えず（エラー429になります）、キーの発行元プロジェクトで課金設定（前払い）が必要です。料金の目安は生成1枚あたり約10円です。入力したキーはこのブラウザ内にのみ保存され、GoogleのAPI以外に送信されることはありません。</p>
+            <p id="ui-mode-help-free"><b class="text-slate-200">無料モード（Pollinations）</b>：APIキーも登録も不要で、誰でもそのまま生成できます。海外の無料画像生成サービス（FLUXモデル）を使うため、画の雰囲気はGeminiモードとは異なります。混雑していると生成に時間がかかったり、蹴られてエラーになることがあります。その場合は少し時間をおいて再試行してください。テキストからの生成のみ対応で、写真転写・ポーズ維持は使えません。</p>
+            <p id="ui-mode-help-gemini"><b class="text-slate-200">Geminiモード（Google API）</b>：Google AI Studioで発行した、あなた自身のAPIキーを使います。実写に近い高画質で、写真転写・ポーズ維持も使える本命モードです。ただし画像生成モデルは無料枠では使えず（エラー429になります）、キーの発行元プロジェクトで課金設定（前払い）が必要です。料金の目安は生成1枚あたり約10円です。入力したキーはこのブラウザ内にのみ保存され、GoogleのAPI以外に送信されることはありません。</p>
           </div>
         </details>
-        <p class="text-[10px] text-slate-500 leading-snug">キーは Google AI Studio（aistudio.google.com）で取得できます。このページの公開コードにはキーは含まれません。</p>
+        <p id="ui-apikey-footer" class="text-[10px] text-slate-500 leading-snug">キーは Google AI Studio（aistudio.google.com）で取得できます。このページの公開コードにはキーは含まれません。</p>
       </div>
 
       <!-- レシピ確認＆一括生成ボタン -->
@@ -764,13 +764,16 @@
     function refreshApiKeyStatus() {
       const el = document.getElementById("api-key-status");
       if (!el) return;
+      const isEn = currentLang === "en";
       if (getProvider() === "free") {
-        el.textContent = "✅ 無料モード：APIキーなしで生成できます";
+        el.textContent = isEn
+          ? "✅ Free mode: no API key needed"
+          : "✅ 無料モード：APIキーなしで生成できます";
         return;
       }
       el.textContent = getApiKey()
-        ? "✅ 設定済み（このブラウザに保存されています）"
-        : "⚠️ 未設定：キーを入力して「保存」を押してください";
+        ? (isEn ? "✅ Saved (stored only in this browser)" : "✅ 設定済み（このブラウザに保存されています）")
+        : (isEn ? "⚠️ Not set: enter your key and press Save" : "⚠️ 未設定：キーを入力して「保存」を押してください");
     }
 
     // 生成モード: "free"（Pollinations・キー不要） / "gemini"（自分のAPIキー）
@@ -1020,6 +1023,41 @@
           ? "Upload bird/pattern photo"
           : "鳥や柄の写真をアップロード";
       }
+
+      // APIキー設定ボックス（生成モード切替まわり）の日英切替
+      document.title = isEn ? "Paleo-Feather Dress-Up Lab" : "恐竜羽毛着せ替えラボ";
+      const modeLabel = document.getElementById("ui-mode-label");
+      if (modeLabel) modeLabel.textContent = isEn ? "Generation mode:" : "生成モード:";
+      const provSel = document.getElementById("provider-select");
+      if (provSel && provSel.options.length >= 2) {
+        provSel.options[0].textContent = isEn ? "Free (no key needed · Pollinations)" : "無料（キー不要・Pollinations）";
+        provSel.options[1].textContent = isEn ? "Gemini (your own key · high quality / photo transfer)" : "Gemini（自分のキー・高画質／写真転写対応）";
+      }
+      const keyLabel = document.getElementById("ui-apikey-label");
+      if (keyLabel) keyLabel.innerHTML = isEn
+        ? '🔑 Gemini API Key <span class="font-normal text-slate-400">(Only needed for Gemini mode. Your key is stored only in this browser)</span>'
+        : '🔑 Gemini APIキー <span class="font-normal text-slate-400">（Geminiモードのときだけ必要。キーはこのブラウザ内にのみ保存されます）</span>';
+      const saveBtn = document.getElementById("api-key-save-btn");
+      if (saveBtn) saveBtn.textContent = isEn ? "Save" : "保存";
+      const linkLine = document.getElementById("ui-apikey-link-line");
+      if (linkLine) linkLine.innerHTML = isEn
+        ? '🔗 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-sky-300">Get a new key (Google AI Studio)</a> — Keys issued in AI Studio work best. If you get error 429 (quota), that project needs billing set up.'
+        : '🔗 <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-sky-300">キーを新規取得する（Google AI Studio）</a> — AI Studioで発行したキーが確実です。エラー429（quota）が出る場合は、そのプロジェクトで課金設定が必要です。';
+      const helpSummary = document.getElementById("ui-mode-help-summary");
+      if (helpSummary) helpSummary.textContent = isEn ? "ℹ️ About the generation modes" : "ℹ️ 生成モードの詳しい説明";
+      const helpFree = document.getElementById("ui-mode-help-free");
+      if (helpFree) helpFree.innerHTML = isEn
+        ? '<b class="text-slate-200">Free mode (Pollinations)</b>: No API key or sign-up needed — anyone can generate right away. It uses a free overseas image service (FLUX model), so the look and feel differ from Gemini mode. When the service is busy, generation can be slow or rejected with an error; if that happens, wait a bit and try again. Text-to-image only: photo transfer and pose-keep are not available.'
+        : '<b class="text-slate-200">無料モード（Pollinations）</b>：APIキーも登録も不要で、誰でもそのまま生成できます。海外の無料画像生成サービス（FLUXモデル）を使うため、画の雰囲気はGeminiモードとは異なります。混雑していると生成に時間がかかったり、蹴られてエラーになることがあります。その場合は少し時間をおいて再試行してください。テキストからの生成のみ対応で、写真転写・ポーズ維持は使えません。';
+      const helpGemini = document.getElementById("ui-mode-help-gemini");
+      if (helpGemini) helpGemini.innerHTML = isEn
+        ? '<b class="text-slate-200">Gemini mode (Google API)</b>: Uses your own API key issued in Google AI Studio. Near-photorealistic quality, and the only mode with photo transfer and pose-keep. Note: the image model is not available on the free tier (you will get error 429) — the project that issued your key needs billing set up (prepaid). Typical cost is about ¥10 per generated image. Your key is stored only in this browser and is never sent anywhere except Google\'s API.'
+        : '<b class="text-slate-200">Geminiモード（Google API）</b>：Google AI Studioで発行した、あなた自身のAPIキーを使います。実写に近い高画質で、写真転写・ポーズ維持も使える本命モードです。ただし画像生成モデルは無料枠では使えず（エラー429になります）、キーの発行元プロジェクトで課金設定（前払い）が必要です。料金の目安は生成1枚あたり約10円です。入力したキーはこのブラウザ内にのみ保存され、GoogleのAPI以外に送信されることはありません。';
+      const keyFooter = document.getElementById("ui-apikey-footer");
+      if (keyFooter) keyFooter.textContent = isEn
+        ? "Keys are issued in Google AI Studio (aistudio.google.com). No key is included in this page's public code."
+        : "キーは Google AI Studio（aistudio.google.com）で取得できます。このページの公開コードにはキーは含まれません。";
+      refreshApiKeyStatus();
 
       renderSelectionGrids();
       updateRecipeSummary();
