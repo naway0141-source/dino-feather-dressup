@@ -270,7 +270,7 @@
           <summary id="ui-mode-help-summary" class="cursor-pointer font-bold text-slate-300">ℹ️ 生成モードの詳しい説明</summary>
           <div class="mt-1 flex flex-col gap-1.5 leading-relaxed">
             <p id="ui-mode-help-free"><b class="text-slate-200">無料モード（Pollinations）</b>：APIキーも登録も不要で、誰でもそのまま生成できます。海外の無料画像生成サービス（FLUXモデル）を使うため、画の雰囲気はGeminiモードとは異なります。混雑していると生成に時間がかかったり、蹴られてエラーになることがあります。その場合は少し時間をおいて再試行してください。テキストからの生成のみ対応で、写真転写・ポーズ維持は使えません。</p>
-            <p id="ui-mode-help-gemini"><b class="text-slate-200">Geminiモード（Google API）</b>：Google AI Studioで発行した、あなた自身のAPIキーを使います。実写に近い高画質で、写真転写・ポーズ維持も使える本命モードです。ただし画像生成モデルは無料枠では使えず（エラー429になります）、キーの発行元プロジェクトで課金設定（前払い）が必要です。料金の目安は生成1枚あたり約10円です。入力したキーはこのブラウザ内にのみ保存され、GoogleのAPI以外に送信されることはありません。</p>
+            <p id="ui-mode-help-gemini"><b class="text-slate-200">Geminiモード（Google API）</b>：Google AI Studioで発行した、あなた自身のAPIキーを使います。実写に近い高画質で、写真転写・ポーズ維持も使える本命モードです。ただし画像生成モデルは無料枠では使えず（エラー429になります）、キーの発行元プロジェクトで課金設定（前払い）が必要です。料金の目安は生成1枚あたり約5〜6円です（Nano Banana 3）。入力したキーはこのブラウザ内にのみ保存され、GoogleのAPI以外に送信されることはありません。</p>
           </div>
         </details>
         <p id="ui-apikey-footer" class="text-[10px] text-slate-500 leading-snug">キーは Google AI Studio（aistudio.google.com）で取得できます。このページの公開コードにはキーは含まれません。</p>
@@ -759,7 +759,7 @@
       try { return localStorage.getItem(API_KEY_STORAGE) || ""; } catch (e) { return ""; }
     }
     function modelUrl() {
-      return `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image:generateContent?key=${encodeURIComponent(getApiKey())}`;
+      return `https://generativelanguage.googleapis.com/v1beta/models/gemini-nano-banana-3:generateContent?key=${encodeURIComponent(getApiKey())}`;
     }
     function refreshApiKeyStatus() {
       const el = document.getElementById("api-key-status");
@@ -1054,8 +1054,8 @@
         : '<b class="text-slate-200">無料モード（Pollinations）</b>：APIキーも登録も不要で、誰でもそのまま生成できます。海外の無料画像生成サービス（FLUXモデル）を使うため、画の雰囲気はGeminiモードとは異なります。混雑していると生成に時間がかかったり、蹴られてエラーになることがあります。その場合は少し時間をおいて再試行してください。テキストからの生成のみ対応で、写真転写・ポーズ維持は使えません。';
       const helpGemini = document.getElementById("ui-mode-help-gemini");
       if (helpGemini) helpGemini.innerHTML = isEn
-        ? '<b class="text-slate-200">Gemini mode (Google API)</b>: Uses your own API key issued in Google AI Studio. Near-photorealistic quality, and the only mode with photo transfer and pose-keep. Note: the image model is not available on the free tier (you will get error 429) — the project that issued your key needs billing set up (prepaid). Typical cost is about ¥10 per generated image. Your key is stored only in this browser and is never sent anywhere except Google\'s API.'
-        : '<b class="text-slate-200">Geminiモード（Google API）</b>：Google AI Studioで発行した、あなた自身のAPIキーを使います。実写に近い高画質で、写真転写・ポーズ維持も使える本命モードです。ただし画像生成モデルは無料枠では使えず（エラー429になります）、キーの発行元プロジェクトで課金設定（前払い）が必要です。料金の目安は生成1枚あたり約10円です。入力したキーはこのブラウザ内にのみ保存され、GoogleのAPI以外に送信されることはありません。';
+        ? '<b class="text-slate-200">Gemini mode (Google API)</b>: Uses your own API key issued in Google AI Studio. Near-photorealistic quality, and the only mode with photo transfer and pose-keep. Note: the image model is not available on the free tier (you will get error 429) — the project that issued your key needs billing set up (prepaid). Typical cost is about ¥5-6 per generated image (Nano Banana 3). Your key is stored only in this browser and is never sent anywhere except Google\'s API.'
+        : '<b class="text-slate-200">Geminiモード（Google API）</b>：Google AI Studioで発行した、あなた自身のAPIキーを使います。実写に近い高画質で、写真転写・ポーズ維持も使える本命モードです。ただし画像生成モデルは無料枠では使えず（エラー429になります）、キーの発行元プロジェクトで課金設定（前払い）が必要です。料金の目安は生成1枚あたり約5〜6円です（Nano Banana 3）。入力したキーはこのブラウザ内にのみ保存され、GoogleのAPI以外に送信されることはありません。';
       const keyFooter = document.getElementById("ui-apikey-footer");
       if (keyFooter) keyFooter.textContent = isEn
         ? "Keys are issued in Google AI Studio (aistudio.google.com). No key is included in this page's public code."
